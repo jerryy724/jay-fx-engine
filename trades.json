@@ -39155,7 +39155,7 @@
         "direction": "SELL",
         "entry": 60140.89,
         "initial_sl": 60927.13,
-        "current_sl": 60140.89,
+        "current_sl": 59616.73,
         "tps": [
             59616.73,
             59092.57,
@@ -39164,9 +39164,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 524.2,
+        "secured_pips": 1048.3,
         "issued_time": "2026-11-28 02:05:19 UTC"
     },
     {
@@ -39213,7 +39214,7 @@
         "direction": "SELL",
         "entry": 1659.45,
         "initial_sl": 1672.6,
-        "current_sl": 1659.45,
+        "current_sl": 1650.68,
         "tps": [
             1650.68,
             1641.91,
@@ -39222,9 +39223,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 8.8,
+        "secured_pips": 17.5,
         "issued_time": "2026-11-28 05:05:16 UTC"
     },
     {
@@ -39346,7 +39348,7 @@
         "direction": "SELL",
         "entry": 59328.11,
         "initial_sl": 59770.05,
-        "current_sl": 59770.05,
+        "current_sl": 59328.11,
         "tps": [
             59033.48,
             58738.86,
@@ -39354,8 +39356,10 @@
             58002.29
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 294.6,
         "issued_time": "2026-11-28 12:05:19 UTC"
     },
     {
@@ -39363,7 +39367,7 @@
         "direction": "SELL",
         "entry": 1647.93,
         "initial_sl": 1661.63,
-        "current_sl": 1661.63,
+        "current_sl": 1647.93,
         "tps": [
             1638.8,
             1629.66,
@@ -39371,8 +39375,10 @@
             1606.83
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 9.1,
         "issued_time": "2026-11-28 13:05:19 UTC"
     }
 ]
