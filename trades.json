@@ -39261,7 +39261,7 @@
             1628.08,
             1618.17
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39300,7 +39300,7 @@
             1625.59,
             1614.4
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39393,9 +39393,9 @@
             58111.7,
             57706.39
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -476.9,
         "issued_time": "2026-11-28 14:05:22 UTC"
     },
     {
