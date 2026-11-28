@@ -39355,7 +39355,7 @@
             58385.31,
             58002.29
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39374,7 +39374,7 @@
             1618.7,
             1606.83
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
