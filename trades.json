@@ -39221,7 +39221,7 @@
             1631.39,
             1619.99
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -39280,7 +39280,7 @@
             58951.77,
             58616.93
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -39319,7 +39319,7 @@
             58680.74,
             58338.33
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39414,5 +39414,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-28 15:05:19 UTC"
+    },
+    {
+        "pair": "BTC/USD",
+        "direction": "SELL",
+        "entry": 59527.96,
+        "initial_sl": 59990.05,
+        "current_sl": 59990.05,
+        "tps": [
+            59219.9,
+            58911.83,
+            58542.16,
+            58141.68
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-28 16:05:13 UTC"
     }
 ]
