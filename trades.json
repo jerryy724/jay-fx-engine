@@ -39925,5 +39925,22 @@
         ],
         "secured_pips": 474.2,
         "issued_time": "2026-11-29 18:05:14 UTC"
+    },
+    {
+        "pair": "ETH/USD",
+        "direction": "SELL",
+        "entry": 1672.33,
+        "initial_sl": 1697.84,
+        "current_sl": 1697.84,
+        "tps": [
+            1655.33,
+            1638.32,
+            1617.92,
+            1595.81
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-29 19:05:15 UTC"
     }
 ]
