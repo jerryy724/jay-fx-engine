@@ -39144,7 +39144,7 @@
             1611.49,
             1589.9
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39185,7 +39185,7 @@
             1612.21,
             1590.86
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39421,7 +39421,7 @@
             1617.04,
             1604.25
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39461,7 +39461,7 @@
             1620.9,
             1607.4
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39502,7 +39502,7 @@
             1616.25,
             1602.9
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39543,7 +39543,7 @@
             1617.08,
             1605.2
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39564,7 +39564,7 @@
             58572.32,
             58256.8
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39606,7 +39606,7 @@
             58537.46,
             58229.72
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39649,7 +39649,7 @@
             58642.19,
             58375.35
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39777,9 +39777,9 @@
             57741.06,
             57410.56
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -465.4,
         "issued_time": "2026-11-29 10:05:20 UTC"
     },
     {
