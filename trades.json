@@ -39885,7 +39885,7 @@
             61479.22,
             62062.61
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39921,7 +39921,7 @@
             61545.17,
             62161.63
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39933,7 +39933,7 @@
         "direction": "SELL",
         "entry": 1672.33,
         "initial_sl": 1697.84,
-        "current_sl": 1697.84,
+        "current_sl": 1672.33,
         "tps": [
             1655.33,
             1638.32,
@@ -39941,8 +39941,10 @@
             1595.81
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 17.0,
         "issued_time": "2026-11-29 19:05:15 UTC"
     },
     {
@@ -39961,5 +39963,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-29 20:05:14 UTC"
+    },
+    {
+        "pair": "ETH/USD",
+        "direction": "SELL",
+        "entry": 1654.48,
+        "initial_sl": 1681.97,
+        "current_sl": 1681.97,
+        "tps": [
+            1636.16,
+            1617.83,
+            1595.84,
+            1572.02
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-29 21:05:18 UTC"
     }
 ]
