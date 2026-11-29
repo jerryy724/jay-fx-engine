@@ -39588,5 +39588,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-29 03:05:19 UTC"
+    },
+    {
+        "pair": "BTC/USD",
+        "direction": "SELL",
+        "entry": 59299.04,
+        "initial_sl": 59606.94,
+        "current_sl": 59606.94,
+        "tps": [
+            59093.78,
+            58888.51,
+            58642.19,
+            58375.35
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-29 04:05:18 UTC"
     }
 ]
