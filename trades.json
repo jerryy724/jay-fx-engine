@@ -39137,7 +39137,7 @@
         "direction": "SELL",
         "entry": 1664.66,
         "initial_sl": 1689.58,
-        "current_sl": 1648.05,
+        "current_sl": 1631.43,
         "tps": [
             1648.05,
             1631.43,
@@ -39147,9 +39147,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 33.2,
+        "secured_pips": 53.2,
         "issued_time": "2026-11-28 01:05:19 UTC"
     },
     {
@@ -39177,7 +39178,7 @@
         "direction": "SELL",
         "entry": 1664.74,
         "initial_sl": 1689.37,
-        "current_sl": 1648.32,
+        "current_sl": 1631.91,
         "tps": [
             1648.32,
             1631.91,
@@ -39187,9 +39188,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 32.8,
+        "secured_pips": 52.5,
         "issued_time": "2026-11-28 03:05:18 UTC"
     },
     {
@@ -39204,13 +39206,14 @@
             58921.59,
             58452.76
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 1154.0,
+        "secured_pips": 1622.9,
         "issued_time": "2026-11-28 04:05:19 UTC"
     },
     {
@@ -39575,7 +39578,7 @@
         "direction": "SELL",
         "entry": 1641.42,
         "initial_sl": 1654.39,
-        "current_sl": 1632.78,
+        "current_sl": 1624.13,
         "tps": [
             1632.78,
             1624.13,
@@ -39585,9 +39588,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 17.3,
+        "secured_pips": 27.7,
         "issued_time": "2026-11-29 01:05:17 UTC"
     },
     {
@@ -39623,13 +39627,14 @@
             1622.13,
             1611.77
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 25.5,
+        "secured_pips": 35.9,
         "issued_time": "2026-11-29 03:05:19 UTC"
     },
     {
@@ -39665,13 +39670,14 @@
             1622.45,
             1613.23
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 22.7,
+        "secured_pips": 31.9,
         "issued_time": "2026-11-29 05:05:17 UTC"
     },
     {
@@ -39730,13 +39736,14 @@
             58707.13,
             58464.66
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 596.9,
+        "secured_pips": 839.3,
         "issued_time": "2026-11-29 08:05:18 UTC"
     },
     {
