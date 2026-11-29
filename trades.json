@@ -39585,7 +39585,7 @@
             1613.76,
             1602.52
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -39758,7 +39758,7 @@
             1596.19,
             1584.5
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -39781,5 +39781,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-29 10:05:20 UTC"
+    },
+    {
+        "pair": "ETH/USD",
+        "direction": "SELL",
+        "entry": 1625.34,
+        "initial_sl": 1641.71,
+        "current_sl": 1641.71,
+        "tps": [
+            1614.42,
+            1603.51,
+            1590.41,
+            1576.22
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-29 11:05:13 UTC"
     }
 ]
