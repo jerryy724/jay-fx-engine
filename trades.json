@@ -40022,7 +40022,7 @@
         "direction": "SELL",
         "entry": 1.30806,
         "initial_sl": 1.30958,
-        "current_sl": 1.30806,
+        "current_sl": 1.30704,
         "tps": [
             1.30704,
             1.30603,
@@ -40031,9 +40031,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 10.2,
+        "secured_pips": 20.3,
         "issued_time": "2026-11-30 01:05:16 UTC"
     },
     {
