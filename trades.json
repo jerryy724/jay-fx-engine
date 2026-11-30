@@ -39070,7 +39070,7 @@
         "direction": "SELL",
         "entry": 1.3094,
         "initial_sl": 1.31129,
-        "current_sl": 1.31129,
+        "current_sl": 1.3094,
         "tps": [
             1.30814,
             1.30688,
@@ -39078,8 +39078,10 @@
             1.30373
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 12.6,
         "issued_time": "2026-11-27 19:05:16 UTC"
     },
     {
@@ -40002,5 +40004,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-30 00:05:16 UTC"
+    },
+    {
+        "pair": "GBP/USD",
+        "direction": "SELL",
+        "entry": 1.30806,
+        "initial_sl": 1.30958,
+        "current_sl": 1.30958,
+        "tps": [
+            1.30704,
+            1.30603,
+            1.30481,
+            1.30349
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-30 01:05:16 UTC"
     }
 ]
