@@ -39993,7 +39993,7 @@
         "direction": "SELL",
         "entry": 1.09309,
         "initial_sl": 1.09487,
-        "current_sl": 1.09309,
+        "current_sl": 1.0919,
         "tps": [
             1.0919,
             1.09072,
@@ -40002,9 +40002,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 11.9,
+        "secured_pips": 23.7,
         "issued_time": "2026-11-30 00:05:16 UTC"
     },
     {
@@ -40023,5 +40024,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-30 01:05:16 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "BUY",
+        "entry": 159.417,
+        "initial_sl": 159.236,
+        "current_sl": 159.236,
+        "tps": [
+            159.537,
+            159.658,
+            159.802,
+            159.959
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-30 02:05:23 UTC"
     }
 ]
