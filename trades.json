@@ -40060,5 +40060,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-11-30 03:05:16 UTC"
+    },
+    {
+        "pair": "USD/CAD",
+        "direction": "SELL",
+        "entry": 1.42591,
+        "initial_sl": 1.42741,
+        "current_sl": 1.42741,
+        "tps": [
+            1.42491,
+            1.42391,
+            1.42271,
+            1.42142
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-11-30 04:05:16 UTC"
     }
 ]
