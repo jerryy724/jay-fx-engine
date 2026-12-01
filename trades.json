@@ -40345,9 +40345,9 @@
             0.84652,
             0.84813
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -27.1,
         "issued_time": "2026-11-30 17:05:22 UTC"
     },
     {
@@ -40434,9 +40434,9 @@
             1.08486,
             1.08345
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -21.9,
         "issued_time": "2026-12-01 00:05:19 UTC"
     },
     {
@@ -40451,9 +40451,9 @@
             1.30082,
             1.29943
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -18.6,
         "issued_time": "2026-12-01 01:05:17 UTC"
     },
     {
@@ -40522,9 +40522,9 @@
             0.84338,
             0.84431
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -12.3,
         "issued_time": "2026-12-01 05:05:19 UTC"
     },
     {
@@ -40539,9 +40539,9 @@
             1.08613,
             1.08507
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -17.9,
         "issued_time": "2026-12-01 06:05:18 UTC"
     },
     {
@@ -40556,9 +40556,9 @@
             1.30245,
             1.30148
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -12.8,
         "issued_time": "2026-12-01 07:05:14 UTC"
     }
 ]
