@@ -40571,7 +40571,7 @@
         "direction": "BUY",
         "entry": 159.76,
         "initial_sl": 159.603,
-        "current_sl": 159.76,
+        "current_sl": 159.865,
         "tps": [
             159.865,
             159.97,
@@ -40580,9 +40580,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 10.5,
+        "secured_pips": 21.0,
         "issued_time": "2026-12-01 08:05:17 UTC"
     },
     {
@@ -40670,7 +40671,7 @@
         "direction": "SELL",
         "entry": 1.3053,
         "initial_sl": 1.30701,
-        "current_sl": 1.3053,
+        "current_sl": 1.30416,
         "tps": [
             1.30416,
             1.30302,
@@ -40679,9 +40680,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 11.4,
+        "secured_pips": 22.8,
         "issued_time": "2026-12-01 13:05:17 UTC"
     },
     {
@@ -40700,5 +40702,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-01 14:05:18 UTC"
+    },
+    {
+        "pair": "AUD/USD",
+        "direction": "BUY",
+        "entry": 0.66385,
+        "initial_sl": 0.66239,
+        "current_sl": 0.66239,
+        "tps": [
+            0.66482,
+            0.66579,
+            0.66696,
+            0.66822
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-01 15:05:21 UTC"
     }
 ]
