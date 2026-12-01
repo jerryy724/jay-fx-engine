@@ -40459,7 +40459,7 @@
         "direction": "BUY",
         "entry": 159.644,
         "initial_sl": 159.474,
-        "current_sl": 159.644,
+        "current_sl": 159.757,
         "tps": [
             159.757,
             159.871,
@@ -40468,9 +40468,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 11.3,
+        "secured_pips": 22.7,
         "issued_time": "2026-12-01 02:05:17 UTC"
     },
     {
@@ -40523,5 +40524,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-01 05:05:19 UTC"
+    },
+    {
+        "pair": "EUR/USD",
+        "direction": "SELL",
+        "entry": 1.08873,
+        "initial_sl": 1.08995,
+        "current_sl": 1.08995,
+        "tps": [
+            1.08792,
+            1.0871,
+            1.08613,
+            1.08507
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-01 06:05:18 UTC"
     }
 ]
