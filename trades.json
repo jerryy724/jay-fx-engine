@@ -38294,13 +38294,14 @@
             159.924,
             160.218
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 72.3,
+        "secured_pips": 101.7,
         "issued_time": "2026-11-25 20:05:20 UTC"
     },
     {
@@ -40578,13 +40579,14 @@
             160.096,
             160.232
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 33.6,
+        "secured_pips": 47.2,
         "issued_time": "2026-12-01 08:05:17 UTC"
     },
     {
