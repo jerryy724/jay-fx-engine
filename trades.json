@@ -40771,7 +40771,7 @@
         "direction": "SELL",
         "entry": 1.08605,
         "initial_sl": 1.0879,
-        "current_sl": 1.0879,
+        "current_sl": 1.08605,
         "tps": [
             1.08482,
             1.08358,
@@ -40779,8 +40779,10 @@
             1.0805
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 12.3,
         "issued_time": "2026-12-01 18:05:21 UTC"
     },
     {
@@ -40841,7 +40843,7 @@
         "direction": "SELL",
         "entry": 1.08611,
         "initial_sl": 1.08769,
-        "current_sl": 1.08769,
+        "current_sl": 1.08611,
         "tps": [
             1.08506,
             1.084,
@@ -40849,8 +40851,10 @@
             1.08137
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 10.5,
         "issued_time": "2026-12-02 00:05:21 UTC"
     },
     {
@@ -41056,7 +41060,7 @@
         "direction": "SELL",
         "entry": 1.08681,
         "initial_sl": 1.08808,
-        "current_sl": 1.08681,
+        "current_sl": 1.08596,
         "tps": [
             1.08596,
             1.08511,
@@ -41065,9 +41069,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 8.5,
+        "secured_pips": 17.0,
         "issued_time": "2026-12-02 12:05:20 UTC"
     },
     {
@@ -41086,5 +41091,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-02 13:05:16 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "BUY",
+        "entry": 161.237,
+        "initial_sl": 160.967,
+        "current_sl": 160.967,
+        "tps": [
+            161.417,
+            161.597,
+            161.813,
+            162.047
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-02 14:05:21 UTC"
     }
 ]
