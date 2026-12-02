@@ -41025,7 +41025,7 @@
             1.42316,
             1.42214
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -41054,7 +41054,7 @@
         "direction": "SELL",
         "entry": 1.08681,
         "initial_sl": 1.08808,
-        "current_sl": 1.08808,
+        "current_sl": 1.08681,
         "tps": [
             1.08596,
             1.08511,
@@ -41062,8 +41062,27 @@
             1.08299
         ],
         "status": "OPEN",
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 8.5,
+        "issued_time": "2026-12-02 12:05:20 UTC"
+    },
+    {
+        "pair": "GBP/USD",
+        "direction": "SELL",
+        "entry": 1.30205,
+        "initial_sl": 1.30344,
+        "current_sl": 1.30344,
+        "tps": [
+            1.30112,
+            1.30019,
+            1.29907,
+            1.29786
+        ],
+        "status": "OPEN",
         "hit_tps": [],
         "secured_pips": 0.0,
-        "issued_time": "2026-12-02 12:05:20 UTC"
+        "issued_time": "2026-12-02 13:05:16 UTC"
     }
 ]
