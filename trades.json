@@ -41048,7 +41048,7 @@
             0.85237,
             0.85358
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -41108,5 +41108,22 @@
         "hit_tps": [],
         "secured_pips": -30.9,
         "issued_time": "2026-12-02 14:05:21 UTC"
+    },
+    {
+        "pair": "AUD/USD",
+        "direction": "BUY",
+        "entry": 0.66497,
+        "initial_sl": 0.66355,
+        "current_sl": 0.66355,
+        "tps": [
+            0.66591,
+            0.66686,
+            0.66799,
+            0.66922
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-02 15:05:19 UTC"
     }
 ]
