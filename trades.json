@@ -41318,7 +41318,7 @@
         "direction": "BUY",
         "entry": 1.42622,
         "initial_sl": 1.42474,
-        "current_sl": 1.42474,
+        "current_sl": 1.42622,
         "tps": [
             1.42721,
             1.42819,
@@ -41326,8 +41326,10 @@
             1.43066
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 9.9,
         "issued_time": "2026-12-03 04:05:17 UTC"
     },
     {
@@ -41380,5 +41382,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-03 07:05:21 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "BUY",
+        "entry": 160.879,
+        "initial_sl": 160.696,
+        "current_sl": 160.696,
+        "tps": [
+            161.001,
+            161.123,
+            161.269,
+            161.427
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-03 08:05:19 UTC"
     }
 ]
