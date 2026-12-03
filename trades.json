@@ -41586,5 +41586,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-03 18:05:19 UTC"
+    },
+    {
+        "pair": "GBP/USD",
+        "direction": "SELL",
+        "entry": 1.29761,
+        "initial_sl": 1.29983,
+        "current_sl": 1.29983,
+        "tps": [
+            1.29613,
+            1.29466,
+            1.29288,
+            1.29096
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-03 19:05:19 UTC"
     }
 ]
