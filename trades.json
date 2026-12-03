@@ -40751,7 +40751,7 @@
         "direction": "BUY",
         "entry": 0.8465,
         "initial_sl": 0.84441,
-        "current_sl": 0.84789,
+        "current_sl": 0.84929,
         "tps": [
             0.84789,
             0.84929,
@@ -40761,9 +40761,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 27.9,
+        "secured_pips": 44.6,
         "issued_time": "2026-12-01 17:05:32 UTC"
     },
     {
@@ -41087,7 +41088,7 @@
         "direction": "SELL",
         "entry": 1.30205,
         "initial_sl": 1.30344,
-        "current_sl": 1.30112,
+        "current_sl": 1.30019,
         "tps": [
             1.30112,
             1.30019,
@@ -41097,9 +41098,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 18.6,
+        "secured_pips": 29.8,
         "issued_time": "2026-12-02 13:05:16 UTC"
     },
     {
@@ -41148,9 +41150,9 @@
             1.4185,
             1.41674
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -22.9,
         "issued_time": "2026-12-02 16:07:23 UTC"
     },
     {
@@ -41177,7 +41179,7 @@
         "direction": "SELL",
         "entry": 1.30147,
         "initial_sl": 1.30334,
-        "current_sl": 1.30147,
+        "current_sl": 1.30022,
         "tps": [
             1.30022,
             1.29897,
@@ -41186,9 +41188,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 12.5,
+        "secured_pips": 25.0,
         "issued_time": "2026-12-02 19:13:39 UTC"
     },
     {
@@ -41249,7 +41252,7 @@
         "direction": "SELL",
         "entry": 1.30037,
         "initial_sl": 1.30196,
-        "current_sl": 1.30196,
+        "current_sl": 1.30037,
         "tps": [
             1.29931,
             1.29825,
@@ -41257,8 +41260,10 @@
             1.2956
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 10.6,
         "issued_time": "2026-12-03 01:05:18 UTC"
     },
     {
