@@ -40758,7 +40758,7 @@
             0.85096,
             0.85277
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -41171,7 +41171,7 @@
             1.0802,
             1.0786
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -41247,7 +41247,7 @@
             1.08086,
             1.0795
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -41327,7 +41327,7 @@
             1.42938,
             1.43066
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -41363,9 +41363,9 @@
             1.07962,
             1.0787
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -12.8,
         "issued_time": "2026-12-03 06:05:19 UTC"
     },
     {
@@ -41380,7 +41380,7 @@
             1.29401,
             1.29274
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
