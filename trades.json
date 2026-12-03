@@ -40779,7 +40779,7 @@
             1.0821,
             1.0805
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -41416,9 +41416,26 @@
             0.66022,
             0.65937
         ],
+        "status": "CLOSED_SL",
+        "hit_tps": [],
+        "secured_pips": -12.4,
+        "issued_time": "2026-12-03 09:05:23 UTC"
+    },
+    {
+        "pair": "USD/CAD",
+        "direction": "SELL",
+        "entry": 1.42517,
+        "initial_sl": 1.42663,
+        "current_sl": 1.42663,
+        "tps": [
+            1.42419,
+            1.42322,
+            1.42205,
+            1.42078
+        ],
         "status": "OPEN",
         "hit_tps": [],
         "secured_pips": 0.0,
-        "issued_time": "2026-12-03 09:05:23 UTC"
+        "issued_time": "2026-12-03 10:05:16 UTC"
     }
 ]
