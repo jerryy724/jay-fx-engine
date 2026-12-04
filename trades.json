@@ -41493,13 +41493,14 @@
             1.29408,
             1.29229
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 44.2,
+        "secured_pips": 62.1,
         "issued_time": "2026-12-03 13:05:18 UTC"
     },
     {
@@ -41785,7 +41786,7 @@
         "direction": "SELL",
         "entry": 1.29425,
         "initial_sl": 1.29569,
-        "current_sl": 1.29425,
+        "current_sl": 1.29329,
         "tps": [
             1.29329,
             1.29233,
@@ -41794,9 +41795,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 9.6,
+        "secured_pips": 19.2,
         "issued_time": "2026-12-04 07:05:14 UTC"
     },
     {
@@ -41835,5 +41837,22 @@
         ],
         "secured_pips": 19.2,
         "issued_time": "2026-12-04 09:05:19 UTC"
+    },
+    {
+        "pair": "USD/CAD",
+        "direction": "BUY",
+        "entry": 1.42871,
+        "initial_sl": 1.42703,
+        "current_sl": 1.42703,
+        "tps": [
+            1.42983,
+            1.43095,
+            1.43229,
+            1.43374
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-04 10:05:15 UTC"
     }
 ]
