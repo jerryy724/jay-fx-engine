@@ -41646,13 +41646,14 @@
             0.65956,
             0.65841
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 28.3,
+        "secured_pips": 39.8,
         "issued_time": "2026-12-03 21:05:18 UTC"
     },
     {
