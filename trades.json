@@ -41556,7 +41556,7 @@
             1.43014,
             1.43193
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -41671,7 +41671,7 @@
             1.07797,
             1.0766
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -41728,7 +41728,7 @@
             1.42975,
             1.43111
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -41767,7 +41767,7 @@
             1.07867,
             1.07764
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
