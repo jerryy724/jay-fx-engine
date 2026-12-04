@@ -41616,7 +41616,7 @@
             1.29288,
             1.29096
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -41875,5 +41875,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-04 11:05:25 UTC"
+    },
+    {
+        "pair": "EUR/USD",
+        "direction": "SELL",
+        "entry": 1.08052,
+        "initial_sl": 1.08205,
+        "current_sl": 1.08205,
+        "tps": [
+            1.0795,
+            1.07848,
+            1.07725,
+            1.07592
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-04 12:05:27 UTC"
     }
 ]
