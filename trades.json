@@ -41606,7 +41606,7 @@
         "direction": "SELL",
         "entry": 1.29761,
         "initial_sl": 1.29983,
-        "current_sl": 1.29613,
+        "current_sl": 1.29466,
         "tps": [
             1.29613,
             1.29466,
@@ -41616,9 +41616,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 29.5,
+        "secured_pips": 47.3,
         "issued_time": "2026-12-03 19:05:19 UTC"
     },
     {
@@ -41710,13 +41711,14 @@
             0.65799,
             0.65693
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 26.3,
+        "secured_pips": 36.9,
         "issued_time": "2026-12-04 03:05:20 UTC"
     },
     {
