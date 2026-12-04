@@ -41821,7 +41821,7 @@
         "direction": "SELL",
         "entry": 0.6578,
         "initial_sl": 0.65924,
-        "current_sl": 0.65924,
+        "current_sl": 0.65684,
         "tps": [
             0.65684,
             0.65588,
@@ -41829,8 +41829,11 @@
             0.65348
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1,
+            2
+        ],
+        "secured_pips": 19.2,
         "issued_time": "2026-12-04 09:05:19 UTC"
     }
 ]
