@@ -41715,7 +41715,7 @@
         "direction": "BUY",
         "entry": 1.42639,
         "initial_sl": 1.42482,
-        "current_sl": 1.42482,
+        "current_sl": 1.42639,
         "tps": [
             1.42744,
             1.42849,
@@ -41723,8 +41723,10 @@
             1.43111
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 10.5,
         "issued_time": "2026-12-04 04:05:15 UTC"
     },
     {
@@ -41749,7 +41751,7 @@
         "direction": "SELL",
         "entry": 1.08119,
         "initial_sl": 1.08237,
-        "current_sl": 1.08237,
+        "current_sl": 1.08119,
         "tps": [
             1.0804,
             1.07961,
@@ -41757,8 +41759,27 @@
             1.07764
         ],
         "status": "OPEN",
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 7.9,
+        "issued_time": "2026-12-04 06:05:17 UTC"
+    },
+    {
+        "pair": "GBP/USD",
+        "direction": "SELL",
+        "entry": 1.29425,
+        "initial_sl": 1.29569,
+        "current_sl": 1.29569,
+        "tps": [
+            1.29329,
+            1.29233,
+            1.29117,
+            1.28992
+        ],
+        "status": "OPEN",
         "hit_tps": [],
         "secured_pips": 0.0,
-        "issued_time": "2026-12-04 06:05:17 UTC"
+        "issued_time": "2026-12-04 07:05:14 UTC"
     }
 ]
