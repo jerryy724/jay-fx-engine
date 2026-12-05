@@ -42216,7 +42216,7 @@
             39655.25,
             37588.89
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -42296,7 +42296,7 @@
             38305.0,
             36368.87
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
