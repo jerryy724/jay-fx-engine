@@ -42191,7 +42191,7 @@
         "direction": "SELL",
         "entry": 44741.7,
         "initial_sl": 47125.97,
-        "current_sl": 47125.97,
+        "current_sl": 44741.7,
         "tps": [
             43152.19,
             41562.67,
@@ -42199,8 +42199,10 @@
             37588.89
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 1589.5,
         "issued_time": "2026-12-05 08:05:18 UTC"
     },
     {
@@ -42225,7 +42227,7 @@
         "direction": "SELL",
         "entry": 44786.0,
         "initial_sl": 47101.7,
-        "current_sl": 47101.7,
+        "current_sl": 44786.0,
         "tps": [
             43242.2,
             41698.4,
@@ -42233,8 +42235,10 @@
             37838.89
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 1543.8,
         "issued_time": "2026-12-05 10:05:14 UTC"
     },
     {
@@ -42253,5 +42257,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-05 11:05:18 UTC"
+    },
+    {
+        "pair": "BTC/USD",
+        "direction": "SELL",
+        "entry": 43070.84,
+        "initial_sl": 45304.83,
+        "current_sl": 45304.83,
+        "tps": [
+            41581.51,
+            40092.19,
+            38305.0,
+            36368.87
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-05 12:05:17 UTC"
     }
 ]
