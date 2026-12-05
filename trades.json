@@ -42053,7 +42053,7 @@
         "direction": "SELL",
         "entry": 45026.93,
         "initial_sl": 47261.48,
-        "current_sl": 47261.48,
+        "current_sl": 45026.93,
         "tps": [
             43537.23,
             42047.52,
@@ -42061,8 +42061,10 @@
             38323.27
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 1489.7,
         "issued_time": "2026-12-05 00:05:16 UTC"
     },
     {
