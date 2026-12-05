@@ -42072,7 +42072,7 @@
         "direction": "SELL",
         "entry": 1391.76,
         "initial_sl": 1460.9,
-        "current_sl": 1391.76,
+        "current_sl": 1345.67,
         "tps": [
             1345.67,
             1299.58,
@@ -42081,9 +42081,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 46.1,
+        "secured_pips": 92.2,
         "issued_time": "2026-12-05 01:05:21 UTC"
     },
     {
@@ -42091,7 +42092,7 @@
         "direction": "SELL",
         "entry": 43535.68,
         "initial_sl": 45925.06,
-        "current_sl": 45925.06,
+        "current_sl": 43535.68,
         "tps": [
             41942.76,
             40349.84,
@@ -42099,8 +42100,10 @@
             36367.53
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 1592.9,
         "issued_time": "2026-12-05 02:05:19 UTC"
     },
     {
@@ -42108,7 +42111,7 @@
         "direction": "SELL",
         "entry": 1390.23,
         "initial_sl": 1463.15,
-        "current_sl": 1390.23,
+        "current_sl": 1341.62,
         "tps": [
             1341.62,
             1293.0,
@@ -42117,9 +42120,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 48.6,
+        "secured_pips": 97.2,
         "issued_time": "2026-12-05 03:05:21 UTC"
     },
     {
@@ -42146,7 +42150,7 @@
         "direction": "SELL",
         "entry": 1405.68,
         "initial_sl": 1477.47,
-        "current_sl": 1405.68,
+        "current_sl": 1357.82,
         "tps": [
             1357.82,
             1309.96,
@@ -42155,9 +42159,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 47.9,
+        "secured_pips": 95.7,
         "issued_time": "2026-12-05 05:05:23 UTC"
     },
     {
@@ -42184,7 +42189,7 @@
         "direction": "SELL",
         "entry": 1404.57,
         "initial_sl": 1476.94,
-        "current_sl": 1404.57,
+        "current_sl": 1356.33,
         "tps": [
             1356.33,
             1308.08,
@@ -42193,9 +42198,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 48.2,
+        "secured_pips": 96.5,
         "issued_time": "2026-12-05 07:05:18 UTC"
     },
     {
@@ -42203,7 +42209,7 @@
         "direction": "SELL",
         "entry": 44741.7,
         "initial_sl": 47125.97,
-        "current_sl": 44741.7,
+        "current_sl": 43152.19,
         "tps": [
             43152.19,
             41562.67,
@@ -42212,9 +42218,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 1589.5,
+        "secured_pips": 3179.0,
         "issued_time": "2026-12-05 08:05:18 UTC"
     },
     {
@@ -42222,7 +42229,7 @@
         "direction": "SELL",
         "entry": 1408.58,
         "initial_sl": 1478.21,
-        "current_sl": 1408.58,
+        "current_sl": 1362.16,
         "tps": [
             1362.16,
             1315.74,
@@ -42231,9 +42238,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 46.4,
+        "secured_pips": 92.8,
         "issued_time": "2026-12-05 09:05:21 UTC"
     },
     {
@@ -42241,7 +42249,7 @@
         "direction": "SELL",
         "entry": 44786.0,
         "initial_sl": 47101.7,
-        "current_sl": 44786.0,
+        "current_sl": 43242.2,
         "tps": [
             43242.2,
             41698.4,
@@ -42250,9 +42258,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 1543.8,
+        "secured_pips": 3087.6,
         "issued_time": "2026-12-05 10:05:14 UTC"
     },
     {
@@ -42260,7 +42269,7 @@
         "direction": "SELL",
         "entry": 1393.14,
         "initial_sl": 1463.91,
-        "current_sl": 1393.14,
+        "current_sl": 1345.96,
         "tps": [
             1345.96,
             1298.78,
@@ -42269,9 +42278,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 47.2,
+        "secured_pips": 94.4,
         "issued_time": "2026-12-05 11:05:18 UTC"
     },
     {
@@ -42279,7 +42289,7 @@
         "direction": "SELL",
         "entry": 43070.84,
         "initial_sl": 45304.83,
-        "current_sl": 45304.83,
+        "current_sl": 43070.84,
         "tps": [
             41581.51,
             40092.19,
@@ -42287,8 +42297,10 @@
             36368.87
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 1489.3,
         "issued_time": "2026-12-05 12:05:17 UTC"
     }
 ]
