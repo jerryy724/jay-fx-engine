@@ -42256,7 +42256,7 @@
             39845.84,
             37838.89
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -42315,9 +42315,9 @@
             1152.11,
             1102.68
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -59.0,
         "issued_time": "2026-12-05 13:05:16 UTC"
     },
     {
