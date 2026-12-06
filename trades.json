@@ -42506,5 +42506,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-06 02:05:16 UTC"
+    },
+    {
+        "pair": "ETH/USD",
+        "direction": "SELL",
+        "entry": 1372.92,
+        "initial_sl": 1421.03,
+        "current_sl": 1421.03,
+        "tps": [
+            1340.85,
+            1308.78,
+            1270.29,
+            1228.6
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-06 03:05:20 UTC"
     }
 ]
