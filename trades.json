@@ -43195,5 +43195,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-07 19:05:20 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "SELL",
+        "entry": 160.343,
+        "initial_sl": 160.548,
+        "current_sl": 160.548,
+        "tps": [
+            160.206,
+            160.07,
+            159.906,
+            159.728
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-07 20:05:22 UTC"
     }
 ]
