@@ -42782,9 +42782,9 @@
             44033.13,
             42993.18
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -1228.2,
         "issued_time": "2026-12-06 18:05:15 UTC"
     },
     {
