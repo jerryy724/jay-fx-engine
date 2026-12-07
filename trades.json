@@ -42049,9 +42049,9 @@
             0.65408,
             0.65244
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -20.6,
         "issued_time": "2026-12-04 21:05:22 UTC"
     },
     {
@@ -42945,9 +42945,9 @@
             0.85724,
             0.85872
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -20.8,
         "issued_time": "2026-12-07 05:05:19 UTC"
     },
     {
@@ -42979,9 +42979,9 @@
             1.29602,
             1.29465
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -19.3,
         "issued_time": "2026-12-07 07:05:17 UTC"
     },
     {
