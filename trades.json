@@ -41922,7 +41922,7 @@
             161.204,
             161.453
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -41996,9 +41996,9 @@
             1.07778,
             1.0758
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -30.7,
         "issued_time": "2026-12-04 18:05:20 UTC"
     },
     {
@@ -42919,7 +42919,7 @@
         "direction": "SELL",
         "entry": 1.42299,
         "initial_sl": 1.42515,
-        "current_sl": 1.42299,
+        "current_sl": 1.42155,
         "tps": [
             1.42155,
             1.42012,
@@ -42928,9 +42928,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 14.4,
+        "secured_pips": 28.7,
         "issued_time": "2026-12-07 04:05:17 UTC"
     },
     {
