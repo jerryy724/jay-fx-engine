@@ -42763,7 +42763,7 @@
             1380.68,
             1351.95
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -42835,7 +42835,7 @@
             1374.17,
             1344.6
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -42877,5 +42877,22 @@
         ],
         "secured_pips": 10.5,
         "issued_time": "2026-12-07 01:05:15 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "BUY",
+        "entry": 160.846,
+        "initial_sl": 160.664,
+        "current_sl": 160.664,
+        "tps": [
+            160.967,
+            161.089,
+            161.235,
+            161.392
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-07 02:05:18 UTC"
     }
 ]
