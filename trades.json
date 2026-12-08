@@ -43236,7 +43236,7 @@
             0.65562,
             0.65454
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2,
@@ -43310,7 +43310,7 @@
             0.65358,
             0.6524
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
