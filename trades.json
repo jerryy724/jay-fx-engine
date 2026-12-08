@@ -43350,5 +43350,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-08 05:05:17 UTC"
+    },
+    {
+        "pair": "EUR/USD",
+        "direction": "BUY",
+        "entry": 1.08691,
+        "initial_sl": 1.08561,
+        "current_sl": 1.08561,
+        "tps": [
+            1.08778,
+            1.08865,
+            1.08969,
+            1.09082
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-08 06:05:15 UTC"
     }
 ]
