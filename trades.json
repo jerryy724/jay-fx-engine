@@ -43014,13 +43014,14 @@
             0.65742,
             0.65622
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 29.5,
+        "secured_pips": 41.5,
         "issued_time": "2026-12-07 09:05:16 UTC"
     },
     {
@@ -43143,9 +43144,9 @@
             1.41986,
             1.41817
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -23.7,
         "issued_time": "2026-12-07 16:05:16 UTC"
     },
     {
@@ -43271,5 +43272,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-08 01:05:17 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "SELL",
+        "entry": 160.266,
+        "initial_sl": 160.446,
+        "current_sl": 160.446,
+        "tps": [
+            160.146,
+            160.026,
+            159.882,
+            159.727
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-08 02:05:18 UTC"
     }
 ]
