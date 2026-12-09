@@ -42013,9 +42013,9 @@
             1.29349,
             1.29109
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -29.1,
         "issued_time": "2026-12-04 19:05:22 UTC"
     },
     {
@@ -43551,9 +43551,9 @@
             1.42959,
             1.43114
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -20.2,
         "issued_time": "2026-12-08 16:05:17 UTC"
     },
     {
@@ -43568,7 +43568,7 @@
             0.85902,
             0.86062
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -43695,5 +43695,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-09 02:05:18 UTC"
+    },
+    {
+        "pair": "AUD/USD",
+        "direction": "SELL",
+        "entry": 0.65965,
+        "initial_sl": 0.66082,
+        "current_sl": 0.66082,
+        "tps": [
+            0.65887,
+            0.65809,
+            0.65716,
+            0.65615
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-09 03:05:27 UTC"
     }
 ]
