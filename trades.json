@@ -43514,13 +43514,14 @@
             160.981,
             161.134
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 37.8,
+        "secured_pips": 53.1,
         "issued_time": "2026-12-08 14:05:19 UTC"
     },
     {
