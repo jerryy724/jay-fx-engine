@@ -44046,5 +44046,22 @@
         ],
         "secured_pips": 14.6,
         "issued_time": "2026-12-09 19:05:22 UTC"
+    },
+    {
+        "pair": "USD/JPY",
+        "direction": "BUY",
+        "entry": 161.063,
+        "initial_sl": 160.834,
+        "current_sl": 160.834,
+        "tps": [
+            161.216,
+            161.369,
+            161.552,
+            161.75
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-09 20:05:20 UTC"
     }
 ]
