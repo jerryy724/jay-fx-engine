@@ -43614,7 +43614,7 @@
         "direction": "BUY",
         "entry": 160.791,
         "initial_sl": 160.643,
-        "current_sl": 160.643,
+        "current_sl": 160.791,
         "tps": [
             160.89,
             160.988,
@@ -43622,8 +43622,10 @@
             161.235
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 9.9,
         "issued_time": "2026-12-08 20:05:16 UTC"
     },
     {
