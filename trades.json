@@ -43899,7 +43899,7 @@
             1.08981,
             1.09091
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1,
             2
@@ -43959,5 +43959,22 @@
         ],
         "secured_pips": 8.1,
         "issued_time": "2026-12-09 15:05:26 UTC"
+    },
+    {
+        "pair": "USD/CAD",
+        "direction": "BUY",
+        "entry": 1.4287,
+        "initial_sl": 1.42629,
+        "current_sl": 1.42629,
+        "tps": [
+            1.43031,
+            1.43191,
+            1.43384,
+            1.43593
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-09 16:05:42 UTC"
     }
 ]
