@@ -43615,7 +43615,7 @@
         "direction": "BUY",
         "entry": 160.791,
         "initial_sl": 160.643,
-        "current_sl": 160.89,
+        "current_sl": 160.988,
         "tps": [
             160.89,
             160.988,
@@ -43625,9 +43625,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 19.7,
+        "secured_pips": 31.6,
         "issued_time": "2026-12-08 20:05:16 UTC"
     },
     {
@@ -43686,7 +43687,7 @@
         "direction": "BUY",
         "entry": 160.926,
         "initial_sl": 160.782,
-        "current_sl": 160.926,
+        "current_sl": 161.022,
         "tps": [
             161.022,
             161.118,
@@ -43695,9 +43696,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 9.6,
+        "secured_pips": 19.2,
         "issued_time": "2026-12-09 02:05:18 UTC"
     },
     {
