@@ -43677,7 +43677,7 @@
         "direction": "BUY",
         "entry": 1.30181,
         "initial_sl": 1.30033,
-        "current_sl": 1.30279,
+        "current_sl": 1.30378,
         "tps": [
             1.30279,
             1.30378,
@@ -43687,9 +43687,10 @@
         "status": "OPEN",
         "hit_tps": [
             1,
-            2
+            2,
+            3
         ],
-        "secured_pips": 19.7,
+        "secured_pips": 31.5,
         "issued_time": "2026-12-09 01:05:21 UTC"
     },
     {
@@ -43900,5 +43901,22 @@
         ],
         "secured_pips": 8.4,
         "issued_time": "2026-12-09 12:05:19 UTC"
+    },
+    {
+        "pair": "GBP/USD",
+        "direction": "BUY",
+        "entry": 1.30501,
+        "initial_sl": 1.30345,
+        "current_sl": 1.30345,
+        "tps": [
+            1.30605,
+            1.30709,
+            1.30834,
+            1.30969
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-09 13:05:20 UTC"
     }
 ]
