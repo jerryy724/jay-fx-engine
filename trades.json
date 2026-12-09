@@ -43615,7 +43615,7 @@
         "direction": "BUY",
         "entry": 160.791,
         "initial_sl": 160.643,
-        "current_sl": 160.791,
+        "current_sl": 160.89,
         "tps": [
             160.89,
             160.988,
@@ -43624,9 +43624,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 9.9,
+        "secured_pips": 19.7,
         "issued_time": "2026-12-08 20:05:16 UTC"
     },
     {
@@ -43730,5 +43731,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-09 04:05:18 UTC"
+    },
+    {
+        "pair": "USD/CHF",
+        "direction": "BUY",
+        "entry": 0.85548,
+        "initial_sl": 0.85458,
+        "current_sl": 0.85458,
+        "tps": [
+            0.85608,
+            0.85668,
+            0.8574,
+            0.85818
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-09 05:05:14 UTC"
     }
 ]
