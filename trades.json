@@ -44409,5 +44409,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-10 16:05:26 UTC"
+    },
+    {
+        "pair": "USD/CHF",
+        "direction": "BUY",
+        "entry": 0.86219,
+        "initial_sl": 0.85954,
+        "current_sl": 0.85954,
+        "tps": [
+            0.86395,
+            0.86572,
+            0.86783,
+            0.87013
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-10 17:05:16 UTC"
     }
 ]
