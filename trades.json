@@ -44052,7 +44052,7 @@
         "direction": "BUY",
         "entry": 161.063,
         "initial_sl": 160.834,
-        "current_sl": 160.834,
+        "current_sl": 161.063,
         "tps": [
             161.216,
             161.369,
@@ -44060,8 +44060,10 @@
             161.75
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 15.3,
         "issued_time": "2026-12-09 20:05:20 UTC"
     },
     {
