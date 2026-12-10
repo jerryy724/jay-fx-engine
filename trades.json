@@ -44287,13 +44287,14 @@
             1.43587,
             1.43769
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 44.9,
+        "secured_pips": 63.1,
         "issued_time": "2026-12-10 10:05:19 UTC"
     },
     {
