@@ -44122,7 +44122,7 @@
         "direction": "BUY",
         "entry": 160.935,
         "initial_sl": 160.667,
-        "current_sl": 160.667,
+        "current_sl": 160.935,
         "tps": [
             161.114,
             161.293,
@@ -44130,8 +44130,10 @@
             161.739
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 17.9,
         "issued_time": "2026-12-10 02:05:17 UTC"
     },
     {
