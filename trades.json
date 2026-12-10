@@ -44268,13 +44268,14 @@
             0.65351,
             0.65185
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 40.7,
+        "secured_pips": 57.3,
         "issued_time": "2026-12-10 09:05:17 UTC"
     },
     {
@@ -44379,7 +44380,7 @@
         "direction": "SELL",
         "entry": 0.65376,
         "initial_sl": 0.65541,
-        "current_sl": 0.65376,
+        "current_sl": 0.65266,
         "tps": [
             0.65266,
             0.65156,
@@ -44388,9 +44389,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 11.0,
+        "secured_pips": 22.0,
         "issued_time": "2026-12-10 15:05:19 UTC"
     },
     {
@@ -44428,5 +44430,22 @@
         ],
         "secured_pips": 17.6,
         "issued_time": "2026-12-10 17:05:16 UTC"
+    },
+    {
+        "pair": "EUR/USD",
+        "direction": "SELL",
+        "entry": 1.0788,
+        "initial_sl": 1.08154,
+        "current_sl": 1.08154,
+        "tps": [
+            1.07697,
+            1.07515,
+            1.07296,
+            1.07058
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-10 18:05:18 UTC"
     }
 ]
