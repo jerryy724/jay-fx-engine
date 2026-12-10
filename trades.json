@@ -44069,7 +44069,7 @@
         "direction": "SELL",
         "entry": 0.65991,
         "initial_sl": 0.66204,
-        "current_sl": 0.65991,
+        "current_sl": 0.65849,
         "tps": [
             0.65849,
             0.65707,
@@ -44078,9 +44078,10 @@
         ],
         "status": "OPEN",
         "hit_tps": [
-            1
+            1,
+            2
         ],
-        "secured_pips": 14.2,
+        "secured_pips": 28.4,
         "issued_time": "2026-12-09 21:05:21 UTC"
     },
     {
@@ -44095,9 +44096,9 @@
             1.09387,
             1.09595
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -31.9,
         "issued_time": "2026-12-10 00:05:19 UTC"
     },
     {
@@ -44160,7 +44161,7 @@
         "direction": "BUY",
         "entry": 1.42989,
         "initial_sl": 1.4269,
-        "current_sl": 1.4269,
+        "current_sl": 1.42989,
         "tps": [
             1.43188,
             1.43388,
@@ -44168,8 +44169,10 @@
             1.43886
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 19.9,
         "issued_time": "2026-12-10 04:05:15 UTC"
     },
     {
@@ -44177,7 +44180,7 @@
         "direction": "BUY",
         "entry": 0.85261,
         "initial_sl": 0.8504,
-        "current_sl": 0.8504,
+        "current_sl": 0.85261,
         "tps": [
             0.85408,
             0.85555,
@@ -44185,8 +44188,10 @@
             0.85923
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 14.7,
         "issued_time": "2026-12-10 05:05:16 UTC"
     },
     {
@@ -44201,9 +44206,9 @@
             1.09321,
             1.09521
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -27.2,
         "issued_time": "2026-12-10 06:05:16 UTC"
     },
     {
