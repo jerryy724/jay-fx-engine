@@ -44152,5 +44152,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-10 03:05:16 UTC"
+    },
+    {
+        "pair": "USD/CAD",
+        "direction": "BUY",
+        "entry": 1.42989,
+        "initial_sl": 1.4269,
+        "current_sl": 1.4269,
+        "tps": [
+            1.43188,
+            1.43388,
+            1.43627,
+            1.43886
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-10 04:05:15 UTC"
     }
 ]
