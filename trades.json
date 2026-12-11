@@ -44410,7 +44410,7 @@
             1.44505,
             1.44758
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -44523,9 +44523,9 @@
             1.07142,
             1.06921
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -38.4,
         "issued_time": "2026-12-11 00:05:16 UTC"
     },
     {
@@ -44557,9 +44557,9 @@
             162.195,
             162.459
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -32.0,
         "issued_time": "2026-12-11 02:05:17 UTC"
     },
     {
@@ -44574,9 +44574,9 @@
             0.64488,
             0.64324
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -26.7,
         "issued_time": "2026-12-11 03:05:18 UTC"
     },
     {
@@ -44591,9 +44591,9 @@
             1.44552,
             1.44736
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -36.6,
         "issued_time": "2026-12-11 04:05:15 UTC"
     },
     {
@@ -44608,9 +44608,9 @@
             0.8689,
             0.87066
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -33.4,
         "issued_time": "2026-12-11 05:05:23 UTC"
     },
     {
@@ -44642,9 +44642,9 @@
             1.28732,
             1.28577
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -32.5,
         "issued_time": "2026-12-11 07:05:15 UTC"
     }
 ]
