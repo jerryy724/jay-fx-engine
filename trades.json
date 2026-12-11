@@ -44793,9 +44793,9 @@
             0.64748,
             0.64595
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -17.9,
         "issued_time": "2026-12-11 15:05:20 UTC"
     },
     {
