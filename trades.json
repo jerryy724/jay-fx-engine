@@ -44780,5 +44780,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-11 14:05:19 UTC"
+    },
+    {
+        "pair": "AUD/USD",
+        "direction": "SELL",
+        "entry": 0.65125,
+        "initial_sl": 0.65302,
+        "current_sl": 0.65302,
+        "tps": [
+            0.65007,
+            0.6489,
+            0.64748,
+            0.64595
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-11 15:05:20 UTC"
     }
 ]
