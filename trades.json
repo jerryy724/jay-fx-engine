@@ -44388,13 +44388,14 @@
             0.65023,
             0.6488
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 35.3,
+        "secured_pips": 49.6,
         "issued_time": "2026-12-10 15:05:19 UTC"
     },
     {
