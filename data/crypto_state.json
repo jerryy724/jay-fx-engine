@@ -1,24 +1,24 @@
 {
   "assets": {
     "BTC/USD": {
-      "score": 1,
+      "score": 0,
       "exposure": 0.0,
-      "last_close": 46920.25,
+      "last_close": 46962.88,
       "model_equity": 1.0,
-      "hold_equity": 0.7961378695755973,
+      "hold_equity": 0.7968612109341794,
       "peak": 1.0,
       "max_dd": 0.0
     },
     "ETH/USD": {
-      "score": 1,
+      "score": 0,
       "exposure": 0.0,
-      "last_close": 1449.36,
+      "last_close": 1449.66,
       "model_equity": 1.0,
-      "hold_equity": 0.879914519536657,
+      "hold_equity": 0.8800966512057117,
       "peak": 1.0,
       "max_dd": 0.0
     }
   },
   "launch_date": "2026-12-02",
-  "last_date": "2026-12-10"
+  "last_date": "2026-12-11"
 }
