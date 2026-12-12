@@ -45197,5 +45197,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-12 15:05:16 UTC"
+    },
+    {
+        "pair": "BTC/USD",
+        "direction": "BUY",
+        "entry": 48136.87,
+        "initial_sl": 47776.7,
+        "current_sl": 47776.7,
+        "tps": [
+            48376.98,
+            48617.09,
+            48905.23,
+            49217.37
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-12 16:05:22 UTC"
     }
 ]
