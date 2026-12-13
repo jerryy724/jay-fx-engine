@@ -45098,7 +45098,7 @@
             48572.46,
             48944.54
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -45262,7 +45262,7 @@
             1480.35,
             1489.04
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -45281,7 +45281,7 @@
             48571.7,
             48885.61
         ],
-        "status": "OPEN",
+        "status": "CLOSED_PROFIT",
         "hit_tps": [
             1
         ],
@@ -45304,5 +45304,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-12 21:05:19 UTC"
+    },
+    {
+        "pair": "BTC/USD",
+        "direction": "BUY",
+        "entry": 47619.55,
+        "initial_sl": 47222.61,
+        "current_sl": 47222.61,
+        "tps": [
+            47884.18,
+            48148.81,
+            48466.36,
+            48810.38
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-13 00:05:14 UTC"
     }
 ]
