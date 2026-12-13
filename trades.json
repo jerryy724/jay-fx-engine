@@ -45221,7 +45221,7 @@
         "direction": "BUY",
         "entry": 1465.36,
         "initial_sl": 1455.3,
-        "current_sl": 1455.3,
+        "current_sl": 1465.36,
         "tps": [
             1472.07,
             1478.78,
@@ -45229,8 +45229,10 @@
             1495.55
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 6.7,
         "issued_time": "2026-12-12 17:05:15 UTC"
     },
     {
@@ -45331,7 +45333,7 @@
         "direction": "BUY",
         "entry": 1464.28,
         "initial_sl": 1452.99,
-        "current_sl": 1452.99,
+        "current_sl": 1464.28,
         "tps": [
             1471.8,
             1479.33,
@@ -45339,8 +45341,10 @@
             1498.14
         ],
         "status": "OPEN",
-        "hit_tps": [],
-        "secured_pips": 0.0,
+        "hit_tps": [
+            1
+        ],
+        "secured_pips": 7.5,
         "issued_time": "2026-12-13 01:05:15 UTC"
     },
     {
@@ -45359,5 +45363,22 @@
         "hit_tps": [],
         "secured_pips": 0.0,
         "issued_time": "2026-12-13 02:05:17 UTC"
+    },
+    {
+        "pair": "ETH/USD",
+        "direction": "BUY",
+        "entry": 1473.61,
+        "initial_sl": 1462.55,
+        "current_sl": 1462.55,
+        "tps": [
+            1480.98,
+            1488.36,
+            1497.21,
+            1506.8
+        ],
+        "status": "OPEN",
+        "hit_tps": [],
+        "secured_pips": 0.0,
+        "issued_time": "2026-12-13 03:05:20 UTC"
     }
 ]
