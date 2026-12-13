@@ -45307,13 +45307,14 @@
             1485.05,
             1493.49
         ],
-        "status": "OPEN",
+        "status": "CLOSED_TP_MAX",
         "hit_tps": [
             1,
             2,
-            3
+            3,
+            4
         ],
-        "secured_pips": 20.8,
+        "secured_pips": 29.2,
         "issued_time": "2026-12-12 21:05:19 UTC"
     },
     {
