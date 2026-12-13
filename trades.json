@@ -45432,9 +45432,9 @@
             1513.28,
             1524.22
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -13.6,
         "issued_time": "2026-12-13 05:05:15 UTC"
     },
     {
@@ -45466,9 +45466,9 @@
             1513.75,
             1524.45
         ],
-        "status": "OPEN",
+        "status": "CLOSED_SL",
         "hit_tps": [],
-        "secured_pips": 0.0,
+        "secured_pips": -14.7,
         "issued_time": "2026-12-13 07:05:16 UTC"
     },
     {
