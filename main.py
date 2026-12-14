@@ -76,10 +76,17 @@ def main():
     try:
         job()
     except Exception as error:
-        if job is core.job_signal:
-            core.notify_admin(f"❌ {core.BRAND} daily run FAILED: {error}")
+        print(f"Job error: {error}")
 
-        raise
+        if job is core.job_signal:
+            # The daily run must never fail silently.
+            core.notify_admin(f"❌ {core.BRAND} daily run FAILED: {error}")
+            raise
+
+        if job is not core.job_tracker:
+            core.notify_admin(f"⚠️ {core.BRAND} {action} job error: {error}")
+
+        # Helper jobs finish cleanly so cron and GitHub do not send failure emails.
 
 
 if __name__ == "__main__":
