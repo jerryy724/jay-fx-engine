@@ -30,7 +30,7 @@ import json
 import math
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -63,7 +63,7 @@ ENTRY_ZONE_PCT = 0.004          # entry zone: the close up to 0.4% beyond it
 EMERGENCY_STOP_PCT = 0.10       # optional crash protection, 10% under the trigger
 STOP_UPDATE_MIN_RISE = 0.015    # post a stop update when it rises 1.5% or more
 
-PREALERT_START_HOUR = 22        # UTC: pre-alerts only in the last 2 hours of the day
+PREALERT_START = (23, 40)       # UTC: pre-alerts only in the last 20 minutes of the day
 TRACKER_MIN_INTERVAL_MIN = 50   # stop-zone watch at most once every 50 minutes
 
 HISTORY_BARS = 1500
@@ -177,8 +177,20 @@ def send_photo(chat_id, image, caption):
     return send_text(chat_id, caption) and ok
 
 
+def admin_is_channel():
+    """Protects the channel: admin notes must never land in the member channel."""
+    return bool(ADMIN_CHAT_ID) and ADMIN_CHAT_ID == CHAT_ID
+
+
 def target_chat():
-    return CHAT_ID if MODE == "live" else ADMIN_CHAT_ID
+    if MODE == "live":
+        return CHAT_ID
+
+    if admin_is_channel():
+        print("Shadow mode skipped: ADMIN_CHAT_ID equals CHAT_ID (the channel).")
+        return ""
+
+    return ADMIN_CHAT_ID
 
 
 def publish_text(text):
@@ -192,6 +204,10 @@ def publish_card(image, caption):
 
 
 def notify_admin(text):
+    if admin_is_channel():
+        print("Admin note skipped: ADMIN_CHAT_ID equals CHAT_ID (the channel).")
+        return False
+
     return send_text(ADMIN_CHAT_ID, text)
 
 
@@ -390,7 +406,10 @@ def evaluate(closes, previous_exposure):
 
     stops = [s["stop"] for s in states if s["long"]]
 
+    recent = [closes[i] / closes[i - 1] - 1.0 for i in range(len(closes) - 20, len(closes))]
+
     return {
+        "typical_move": stdev(recent),
         "score": score,
         "exposure": exposure,
         "action": action,
@@ -564,9 +583,22 @@ def signal_caption(symbol, kind, result, previous):
                 f"(not part of the model)",
             ]
 
+        move = result.get("typical_move", 0.0)
+
+        if move > 0:
+            tp1 = price * (1.0 + 2.0 * move)
+            tp2 = price * (1.0 + 4.0 * move)
+            lines.append(
+                f"💰 Optional quick profits: TP1 <code>{money(tp1)}</code> "
+                f"({pct_text(tp1 / price - 1.0)}) · TP2 <code>{money(tp2)}</code> "
+                f"({pct_text(tp2 / price - 1.0)})"
+            )
+
         lines += [
-            "🔔 How we close: trailing stop, no fixed target. We post every "
-            "REDUCE, EXIT and stop raise.",
+            "🔔 How to close: ride the trend with the exit trigger, take the "
+            "quick profits above, or close at a time you choose. We post every "
+            "REDUCE, EXIT and stop raise. The model re-checks at each 00:00 UTC close.",
+            "👆 Tap any number to copy it.",
         ]
 
     elif kind == "STOP":
@@ -753,13 +785,29 @@ def job_signal():
     state = fresh_if_mode_changed(load_state())
     first_run = not state.get("launch_date")
 
-    bars = {}
+    yesterday = today - timedelta(days=1)
 
-    for symbol in ASSETS:
-        completed, _ = fetch_daily(symbol, today)
-        bars[symbol] = completed
+    if state.get("last_date") == yesterday.isoformat():
+        print(f"Already processed {yesterday}. Nothing to do.")
+        return
 
-    day = max(series[-1][0] for series in bars.values())
+    # Right after midnight the data provider can take a moment to publish
+    # yesterday's finished candle. Wait up to 4 minutes for it.
+    for attempt in range(5):
+        bars = {}
+
+        for symbol in ASSETS:
+            completed, _ = fetch_daily(symbol, today)
+            bars[symbol] = completed
+
+        day = max(series[-1][0] for series in bars.values())
+
+        if min(series[-1][0] for series in bars.values()) >= yesterday:
+            break
+
+        if attempt < 4:
+            print("Yesterday's candle is not published yet. Waiting 60 seconds.")
+            time.sleep(60)
 
     if state.get("last_date") == day.isoformat():
         print(f"Already processed {day}. Nothing to do.")
@@ -886,8 +934,8 @@ def job_signal():
 def job_prealert():
     now = utc_now()
 
-    if now.hour < PREALERT_START_HOUR:
-        print("Outside the pre-alert window (last 2 hours of the UTC day).")
+    if (now.hour, now.minute) < PREALERT_START:
+        print("Outside the pre-alert window (the last 20 minutes of the UTC day).")
         return
 
     state = load_state()
