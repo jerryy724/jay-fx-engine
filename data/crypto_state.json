@@ -29,5 +29,6 @@
   "launch_date": "2026-12-13",
   "prealert": {},
   "last_date": "2026-12-13",
-  "last_tracker_alert": {}
+  "last_tracker_alert": {},
+  "last_tracker_run": "2026-12-14T06:15:16.873615+00:00"
 }
