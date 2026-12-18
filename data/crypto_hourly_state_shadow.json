@@ -1,5 +1,6 @@
 {
-  "open_trades": [
+  "open_trades": [],
+  "closed_trades": [
     {
       "id": "2026-12-18-11-BTC-USD",
       "signal_no": 1,
@@ -24,15 +25,15 @@
         false,
         false
       ],
-      "remaining_weight": 1.0,
-      "realized_r": 0.0,
-      "status": "OPEN",
+      "remaining_weight": 0.0,
+      "realized_r": -1.0000000000000022,
+      "status": "CLOSED",
       "opened_at": "2026-12-18T11:05:14.135108+00:00",
       "adx": 27.718636182793112,
-      "rsi": 43.80524759255762
+      "rsi": 43.80524759255762,
+      "closed_at": "2026-12-18T16:00:16.968680+00:00"
     }
   ],
-  "closed_trades": [],
   "prealerts": {
     "2026-12-18-11": {
       "sent": true,
