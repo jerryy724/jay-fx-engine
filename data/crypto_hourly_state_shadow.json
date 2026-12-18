@@ -1,0 +1,15 @@
+{
+  "open_trades": [],
+  "closed_trades": [],
+  "prealerts": {
+    "2026-12-18-11": {
+      "sent": true,
+      "symbol": "BTC/USD",
+      "direction": "SELL",
+      "entry": 44661.04,
+      "sent_at": "2026-12-18T11:00:31.826086+00:00"
+    }
+  },
+  "last_signal_hour": "",
+  "signal_count": 0
+}
