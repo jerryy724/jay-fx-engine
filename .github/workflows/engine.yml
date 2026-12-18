@@ -1,19 +1,23 @@
-name: Jay Crypto Trend Engine
 
-# Every action is triggered externally by cron-job.org through
-# repository_dispatch, exactly as before. Old FX actions are retired inside
-# main.py, so the existing cron jobs can keep running without any change.
+name: Jay Crypto Hourly Signal Engine
+
 on:
   repository_dispatch:
   workflow_dispatch:
     inputs:
       action_type:
-        description: 'Action: signal, prealert, tracker, scheduled_reports'
-        required: false
-        default: 'signal'
+        description: "prealert, signal, tracker, or diagnose"
+        required: true
+        default: "diagnose"
+        type: choice
+        options:
+          - prealert
+          - signal
+          - tracker
+          - diagnose
 
 concurrency:
-  group: jay-crypto-engine
+  group: jay-crypto-hourly-engine
   cancel-in-progress: false
 
 permissions:
@@ -22,71 +26,65 @@ permissions:
 jobs:
   run-engine:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Determine Action Type
-        id: determine_action
+      - name: Determine action
+        id: action
+        shell: bash
         run: |
-          ACTION="${{ github.event.client_payload.ACTION_TYPE || github.event.client_payload.action || inputs.action_type || 'signal' }}"
-          ACTION=$(echo "$ACTION" | tr 'A-Z' 'a-z')
-          echo "ACTION=$ACTION" >> $GITHUB_OUTPUT
-          case "$ACTION" in
-            news|market_news|rotation_alert|friday_alert|sunday_alert|sunday_rotation|close_channel|channel_close|resume_channel|channel_resume)
-              echo "RUN=no" >> $GITHUB_OUTPUT ;;
-            *)
-              echo "RUN=yes" >> $GITHUB_OUTPUT ;;
-          esac
+          ACTION="${{ github.event.client_payload.ACTION_TYPE || github.event.client_payload.action || inputs.action_type || 'diagnose' }}"
+          ACTION="$(echo "$ACTION" | tr '[:upper:]' '[:lower:]' | xargs)"
+          echo "value=$ACTION" >> "$GITHUB_OUTPUT"
+          echo "Running action: $ACTION"
 
-      - name: Setup Python
-        if: steps.determine_action.outputs.RUN == 'yes'
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-          cache: 'pip'
+          python-version: "3.11"
+          cache: "pip"
 
-      - name: Install Dependencies
-        if: steps.determine_action.outputs.RUN == 'yes'
-        run: python -m pip install -r requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
 
-      - name: Execute Crypto Trend Engine
-        if: steps.determine_action.outputs.RUN == 'yes'
+      - name: Run crypto engine
         env:
-          ACTION_TYPE: ${{ steps.determine_action.outputs.ACTION }}
+          ACTION_TYPE: ${{ steps.action.outputs.value }}
           CRYPTO_MODE: ${{ vars.CRYPTO_MODE }}
+
           TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
           TWELVE_DATA_API_KEY_2: ${{ secrets.TWELVE_DATA_API_KEY_2 }}
           TWELVE_DATA_API_KEY_3: ${{ secrets.TWELVE_DATA_API_KEY_3 }}
           TWELVE_DATA_API_KEY_4: ${{ secrets.TWELVE_DATA_API_KEY_4 }}
+
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+          VIP_CHAT_ID: ${{ secrets.VIP_CHAT_ID }}
+          FREE_CHAT_ID: ${{ secrets.FREE_CHAT_ID }}
           ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
-        run: |
-          python main.py $ACTION_TYPE
 
-      - name: Commit and Push Engine State
-        if: steps.determine_action.outputs.RUN == 'yes' && always()
+        run: python main.py "$ACTION_TYPE"
+
+      - name: Commit hourly engine state
+        if: always()
+        shell: bash
         run: |
-          git config --global user.name "JayCryptoBot"
-          git config --global user.email "bot@jayempire.com"
+          git config user.name "JayCryptoBot"
+          git config user.email "bot@jayempire.com"
+
           git add data/
-          if git diff --staged --quiet; then
-            echo "No state changes to commit"
-          else
-            git commit -m "auto: update crypto engine state"
-            SUCCESS=0
-            for i in 1 2 3 4 5; do
-              if git pull --rebase origin main && git push; then
-                SUCCESS=1
-                break
-              fi
-              echo "Push rejected, retrying ($i)..."
-              sleep 3
-            done
-            if [ "$SUCCESS" -ne 1 ]; then
-              echo "Could not push state after 5 tries"
-              exit 1
-            fi
+
+          if git diff --cached --quiet; then
+            echo "No hourly state changes to commit."
+            exit 0
           fi
+
+          git commit -m "auto: update hourly crypto engine state"
+
+          git pull --rebase origin main
+          git push
