@@ -1,5 +1,37 @@
 {
-  "open_trades": [],
+  "open_trades": [
+    {
+      "id": "2026-12-18-11-BTC-USD",
+      "signal_no": 1,
+      "symbol": "BTC/USD",
+      "direction": "SELL",
+      "entry": 44647.37,
+      "initial_stop": 45370.80483130356,
+      "current_stop": 45370.80483130356,
+      "risk_distance": 723.4348313035573,
+      "targets": [
+        43923.935168696444,
+        43200.500337392885,
+        42477.06550608933
+      ],
+      "weights": [
+        0.4,
+        0.3,
+        0.3
+      ],
+      "tp_hit": [
+        false,
+        false,
+        false
+      ],
+      "remaining_weight": 1.0,
+      "realized_r": 0.0,
+      "status": "OPEN",
+      "opened_at": "2026-12-18T11:05:14.135108+00:00",
+      "adx": 27.718636182793112,
+      "rsi": 43.80524759255762
+    }
+  ],
   "closed_trades": [],
   "prealerts": {
     "2026-12-18-11": {
@@ -10,6 +42,6 @@
       "sent_at": "2026-12-18T11:00:31.826086+00:00"
     }
   },
-  "last_signal_hour": "",
-  "signal_count": 0
+  "last_signal_hour": "2026-12-18-11",
+  "signal_count": 1
 }
