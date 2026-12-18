@@ -1,12 +1,12 @@
 
-name: Jay Crypto Hourly Signal Engine
+name: Jay Crypto Trend Engine
 
 on:
   repository_dispatch:
   workflow_dispatch:
     inputs:
       action_type:
-        description: "prealert, signal, tracker, or diagnose"
+        description: "Select engine action"
         required: true
         default: "diagnose"
         type: choice
@@ -14,10 +14,13 @@ on:
           - prealert
           - signal
           - tracker
+          - report_daily
+          - report_weekly
+          - report_monthly
           - diagnose
 
 concurrency:
-  group: jay-crypto-hourly-engine
+  group: jay-crypto-trend-engine
   cancel-in-progress: false
 
 permissions:
@@ -39,7 +42,7 @@ jobs:
           ACTION="${{ github.event.client_payload.ACTION_TYPE || github.event.client_payload.action || inputs.action_type || 'diagnose' }}"
           ACTION="$(echo "$ACTION" | tr '[:upper:]' '[:lower:]' | xargs)"
           echo "value=$ACTION" >> "$GITHUB_OUTPUT"
-          echo "Running action: $ACTION"
+          echo "Running: $ACTION"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -52,25 +55,23 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Run crypto engine
+      - name: Execute JAY CRYPTO TREND
         env:
           ACTION_TYPE: ${{ steps.action.outputs.value }}
           CRYPTO_MODE: ${{ vars.CRYPTO_MODE }}
+
+          CRYPTO_CHANNEL_ID: ${{ secrets.CRYPTO_CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
 
           TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
           TWELVE_DATA_API_KEY_2: ${{ secrets.TWELVE_DATA_API_KEY_2 }}
           TWELVE_DATA_API_KEY_3: ${{ secrets.TWELVE_DATA_API_KEY_3 }}
           TWELVE_DATA_API_KEY_4: ${{ secrets.TWELVE_DATA_API_KEY_4 }}
 
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
-          VIP_CHAT_ID: ${{ secrets.VIP_CHAT_ID }}
-          FREE_CHAT_ID: ${{ secrets.FREE_CHAT_ID }}
-          ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
-
         run: python main.py "$ACTION_TYPE"
 
-      - name: Commit hourly engine state
+      - name: Commit hourly state
         if: always()
         shell: bash
         run: |
@@ -80,11 +81,11 @@ jobs:
           git add data/
 
           if git diff --cached --quiet; then
-            echo "No hourly state changes to commit."
+            echo "No state changes."
             exit 0
           fi
 
-          git commit -m "auto: update hourly crypto engine state"
+          git commit -m "auto: update JAY CRYPTO TREND state"
 
           git pull --rebase origin main
           git push
