@@ -24,6 +24,7 @@ import requests
 import config
 import data_client
 import indicators
+from prealerts import get_prealert_message
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -35,7 +36,7 @@ except Exception:
 # SETTINGS
 # ============================================================
 
-BRAND = "JAY CRYPTO PREMIUM"
+BRAND = "JAY CRYPTO TREND"
 
 ASSETS = {
     "BTC/USD": {"name": "BITCOIN", "ticker": "BTC"},
@@ -49,11 +50,11 @@ RSI_PERIOD = 14
 ATR_PERIOD = 14
 ADX_PERIOD = 14
 
-ADX_MIN = 14.0
-RSI_BUY = 52.0
-RSI_SELL = 48.0
+ADX_MIN = 16.0
+RSI_BUY = 51.0
+RSI_SELL = 49.0
 
-MOMENTUM_VOTES_REQUIRED = 3
+MOMENTUM_VOTES_REQUIRED = 2
 
 SL_ATR = 1.5
 TP_ATR_MULTIPLES = (1.5, 3.0, 4.5)
@@ -70,9 +71,9 @@ MAX_4H_DATA_AGE_HOURS = 4.25
 PREALERT_WINDOW = (0, 4)
 SIGNAL_WINDOW = (5, 12)
 
-CRYPTO_MODE = (
-    os.getenv("CRYPTO_MODE") or "shadow"
-).strip().lower()
+# Production defaults to live publishing. GitHub Actions also sets this
+# explicitly. Shadow mode is available only when deliberately requested.
+CRYPTO_MODE = (os.getenv("CRYPTO_MODE") or "live").strip().lower()
 
 if CRYPTO_MODE not in {"live", "shadow"}:
     raise RuntimeError("CRYPTO_MODE must be live or shadow")
@@ -88,14 +89,16 @@ DIVIDER = "━━━━━━━━━━━━━━━━━━━━"
 BOT_TOKEN = (os.getenv("BOT_TOKEN") or "").strip()
 
 DEFAULT_CHAT = (os.getenv("CHAT_ID") or "").strip()
-
-VIP_CHAT_ID = (
-    os.getenv("VIP_CHAT_ID") or DEFAULT_CHAT
+CHANNEL_CHAT_ID = (
+    os.getenv("CRYPTO_CHANNEL_ID")
+    or os.getenv("VIP_CHAT_ID")
+    or os.getenv("FREE_CHAT_ID")
+    or DEFAULT_CHAT
 ).strip()
 
-FREE_CHAT_ID = (
-    os.getenv("FREE_CHAT_ID") or VIP_CHAT_ID or DEFAULT_CHAT
-).strip()
+# Both public-facing message streams use the configured crypto channel.
+VIP_CHAT_ID = CHANNEL_CHAT_ID
+FREE_CHAT_ID = CHANNEL_CHAT_ID
 
 ADMIN_CHAT_ID = (
     os.getenv("ADMIN_CHAT_ID") or ""
@@ -139,8 +142,17 @@ def hour_key(now):
 def load_state():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+    migrated_from_shadow = False
+    source_file = STATE_FILE
+
+    if not source_file.exists() and CRYPTO_MODE == "live":
+        legacy_shadow_file = DATA_DIR / "crypto_hourly_state_shadow.json"
+        if legacy_shadow_file.exists():
+            source_file = legacy_shadow_file
+            migrated_from_shadow = True
+
     try:
-        with STATE_FILE.open("r", encoding="utf-8") as f:
+        with source_file.open("r", encoding="utf-8") as f:
             state = json.load(f)
 
         if not isinstance(state, dict):
@@ -151,7 +163,7 @@ def load_state():
 
     except json.JSONDecodeError as exc:
         raise RuntimeError(
-            f"State file is corrupt: {STATE_FILE}"
+            f"State file is corrupt: {source_file}"
         ) from exc
 
     state.setdefault("open_trades", [])
@@ -159,6 +171,12 @@ def load_state():
     state.setdefault("prealerts", {})
     state.setdefault("last_signal_hour", "")
     state.setdefault("signal_count", 0)
+
+    # Preserve the previous signal history and any open positions when
+    # moving the existing shadow deployment to live channel publishing.
+    if migrated_from_shadow:
+        save_state(state)
+        print(f"Migrated existing engine state from {source_file} to {STATE_FILE}")
 
     return state
 
@@ -289,8 +307,12 @@ def notify_admin(message):
     try:
         send_text(
             ADMIN_CHAT_ID,
-            "🔧 <b>ENGINE DIAGNOSTIC</b>\n"
-            + html.escape(message),
+            "🚨 <b>JAY CRYPTO TREND | SYSTEM ALERT</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "⚠️ <b>Action required / setup not published</b>\n"
+            + html.escape(message)
+            + "\n━━━━━━━━━━━━━━━━━━━━\n"
+            "🛠️ Check the GitHub Actions run for the full traceback.",
         )
 
     except Exception as exc:
@@ -622,28 +644,8 @@ def money(value):
 
 
 def prealert_message(signal, now):
-
-    side_icon = (
-        "🟢" if signal["direction"] == "BUY"
-        else "🔴"
-    )
-
-    return (
-        f"⚡ <b>{BRAND} | MARKET PRE-ALERT</b>\n"
-        f"{DIVIDER}\n"
-        f"{side_icon} <b>{signal['direction']} "
-        f"setup forming: {signal['label']}</b>\n\n"
-        f"Reference price: "
-        f"<code>{money(signal['entry'])}</code>\n"
-        f"4H trend and 1H momentum currently agree.\n"
-        f"ADX: <b>{signal['adx']:.1f}</b> · "
-        f"RSI: <b>{signal['rsi']:.1f}</b>\n\n"
-        f"The official trade plan is scheduled for "
-        f"<b>{now.replace(minute=5, second=0, microsecond=0).strftime('%H:%M')} UTC</b>, "
-        f"subject to final confirmation.\n"
-        f"{DIVIDER}\n"
-        f"<i>Pre-alert only. This is not an entry instruction.</i>"
-    )
+    pair = signal.get("symbol", "BTC/USD")
+    return get_prealert_message(pair, now.hour)
 
 
 def signal_caption(signal, number, now):
@@ -684,135 +686,58 @@ def signal_caption(signal, number, now):
 # ============================================================
 
 def make_signal_card(signal, number):
-
+    """Minimal premium signal artwork: brand watermark + BUY/SELL only."""
     if Image is None:
         return None
 
     width, height = 1200, 675
-
-    image = Image.new(
-        "RGB",
-        (width, height),
-        "#071426",
-    )
-
+    image = Image.new("RGB", (width, height), "#07172B")
     draw = ImageDraw.Draw(image)
 
-    def font(size, bold=True):
-
-        filename = (
-            "DejaVuSans-Bold.ttf"
-            if bold else "DejaVuSans.ttf"
+    def load_font(size, bold=False):
+        candidates = (
+            ["DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"]
+            if bold else
+            ["DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"]
         )
+        for candidate in candidates:
+            try:
+                return ImageFont.truetype(candidate, size)
+            except OSError:
+                continue
+        return ImageFont.load_default()
 
-        try:
-            return ImageFont.truetype(
-                filename, size
-            )
-        except Exception:
-            return ImageFont.load_default()
+    gold = "#D8B65C"
+    ivory = "#F8F4E9"
+    direction = str(signal.get("direction", "BUY")).upper()
+    accent = "#28D7A0" if direction == "BUY" else "#FF6474"
 
-    gold = "#D4AF37"
-    white = "#F7F9FC"
-    muted = "#AAB7C8"
+    draw.rounded_rectangle((18, 18, width-18, height-18), radius=34,
+                           outline=gold, width=5)
+    draw.rounded_rectangle((31, 31, width-31, height-31), radius=27,
+                           outline="#6F5A2A", width=2)
 
-    green = "#18C784"
-    red = "#FF5263"
+    header = "JAY CRYPTO TREND"
+    f_header = load_font(38, True)
+    box = draw.textbbox((0, 0), header, font=f_header)
+    draw.text(((width-(box[2]-box[0]))/2, 70), header, font=f_header, fill=gold)
+    draw.line((260, 132, 940, 132), fill="#8E7438", width=2)
 
-    accent = (
-        green if signal["direction"] == "BUY"
-        else red
-    )
+    f_main = load_font(116, True)
+    box = draw.textbbox((0, 0), direction, font=f_main)
+    draw.text(((width-(box[2]-box[0]))/2, 240), direction,
+              font=f_main, fill=accent, stroke_width=1, stroke_fill=accent)
 
-    draw.rounded_rectangle(
-        (18, 18, width - 18, height - 18),
-        radius=28,
-        outline=gold,
-        width=4,
-    )
-
-    draw.text(
-        (65, 48),
-        BRAND,
-        font=font(34),
-        fill=gold,
-    )
-
-    draw.text(
-        (65, 105),
-        f"{signal['symbol']} | SIGNAL #{number:04d}",
-        font=font(25),
-        fill=muted,
-    )
-
-    draw.text(
-        (65, 165),
-        signal["direction"],
-        font=font(82),
-        fill=accent,
-    )
-
-    def row(y, label, value, color=white):
-
-        draw.text(
-            (75, y),
-            label,
-            font=font(25),
-            fill=muted,
-        )
-
-        draw.text(
-            (410, y),
-            value,
-            font=font(30),
-            fill=color,
-        )
-
-    row(285, "ENTRY", money(signal["entry"]))
-    row(355, "STOP LOSS", money(signal["stop"]), red)
-
-    row(
-        425,
-        "TAKE PROFIT 1",
-        money(signal["targets"][0]),
-        green,
-    )
-
-    row(
-        495,
-        "TAKE PROFIT 2",
-        money(signal["targets"][1]),
-        green,
-    )
-
-    row(
-        565,
-        "TAKE PROFIT 3",
-        money(signal["targets"][2]),
-        gold,
-    )
-
-    draw.text(
-        (850, 185),
-        f"ADX {signal['adx']:.1f}",
-        font=font(26),
-        fill=muted,
-    )
-
-    draw.text(
-        (850, 225),
-        f"RSI {signal['rsi']:.1f}",
-        font=font(26),
-        fill=muted,
-    )
+    # Subtle repeated watermark, intentionally low contrast.
+    watermark = "JAY CRYPTO TREND"
+    f_watermark = load_font(27, True)
+    for x, y in ((65, 570), (width-350, 570)):
+        draw.text((x, y), watermark, font=f_watermark, fill="#34445A")
 
     bio = io.BytesIO()
-    bio.name = "jay_crypto_signal.png"
-
-    image.save(bio, format="PNG")
-
+    bio.name = "jay_crypto_trend_signal.png"
+    image.save(bio, format="PNG", optimize=True)
     bio.seek(0)
-
     return bio
 
 
@@ -951,18 +876,6 @@ def job_signal(now=None):
 
         print(message)
 
-        try:
-            send_text(
-                destination(FREE_CHAT_ID),
-                "🧭 <b>SETUP NOT CONFIRMED</b>\n"
-                "The earlier market setup did not survive "
-                "the final check. No trade signal will be issued.",
-            )
-        except Exception as exc:
-            print(
-                f"Cancellation notice failed: {exc}"
-            )
-
         notify_admin(message)
 
         state["last_signal_hour"] = key
@@ -979,18 +892,6 @@ def job_signal(now=None):
         )
 
         print(message)
-
-        try:
-            send_text(
-                destination(FREE_CHAT_ID),
-                "🧭 <b>NO NEW TRADE</b>\n"
-                "Maximum open-trade limit reached. "
-                "The setup is being skipped.",
-            )
-        except Exception as exc:
-            print(
-                f"Free-channel notice failed: {exc}"
-            )
 
         notify_admin(message)
 
@@ -1045,12 +946,6 @@ def job_signal(now=None):
     state["last_signal_hour"] = key
 
     save_state(state)
-
-    notify_admin(
-        f"Signal #{number} delivered: "
-        f"{winner['direction']} {winner['symbol']} "
-        f"entry {winner['entry']:.2f}"
-    )
 
     print(
         f"Signal #{number} successfully published "
@@ -1310,6 +1205,7 @@ def job_diagnose(now=None):
         f"Time: {now.isoformat()}",
         f"Mode: {CRYPTO_MODE.upper()}",
         f"BOT_TOKEN configured: {bool(BOT_TOKEN)}",
+        f"CRYPTO_CHANNEL_ID configured: {bool(CHANNEL_CHAT_ID)}",
         f"FREE_CHAT_ID configured: {bool(FREE_CHAT_ID)}",
         f"VIP_CHAT_ID configured: {bool(VIP_CHAT_ID)}",
         f"ADMIN_CHAT_ID configured: {bool(ADMIN_CHAT_ID)}",
