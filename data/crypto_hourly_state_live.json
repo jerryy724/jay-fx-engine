@@ -1,0 +1,328 @@
+{
+  "open_trades": [],
+  "closed_trades": [
+    {
+      "id": "2026-12-18-11-BTC-USD",
+      "signal_no": 1,
+      "symbol": "BTC/USD",
+      "direction": "SELL",
+      "entry": 44647.37,
+      "initial_stop": 45370.80483130356,
+      "current_stop": 45370.80483130356,
+      "risk_distance": 723.4348313035573,
+      "targets": [
+        43923.935168696444,
+        43200.500337392885,
+        42477.06550608933
+      ],
+      "weights": [
+        0.4,
+        0.3,
+        0.3
+      ],
+      "tp_hit": [
+        false,
+        false,
+        false
+      ],
+      "remaining_weight": 0.0,
+      "realized_r": -1.0000000000000022,
+      "status": "CLOSED",
+      "opened_at": "2026-12-18T11:05:14.135108+00:00",
+      "adx": 27.718636182793112,
+      "rsi": 43.80524759255762,
+      "closed_at": "2026-12-18T16:00:16.968680+00:00"
+    }
+  ],
+  "prealerts": {
+    "2026-12-18-11": {
+      "sent": true,
+      "symbol": "BTC/USD",
+      "direction": "SELL",
+      "entry": 44661.04,
+      "sent_at": "2026-12-18T11:00:31.826086+00:00"
+    },
+    "2026-12-18-12": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: existing open trade",
+        "ETH/USD: trend/momentum not aligned (RSI=51.8, ADX=23.9, buy votes=1, sell votes=1)"
+      ],
+      "checked_at": "2026-12-18T12:00:34.833522+00:00"
+    },
+    "2026-12-18-13": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: existing open trade",
+        "ETH/USD: trend/momentum not aligned (RSI=47.8, ADX=22.8, buy votes=0, sell votes=3)"
+      ],
+      "checked_at": "2026-12-18T13:00:52.797001+00:00"
+    },
+    "2026-12-18-14": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: existing open trade",
+        "ETH/USD: trend/momentum not aligned (RSI=45.8, ADX=22.5, buy votes=0, sell votes=3)"
+      ],
+      "checked_at": "2026-12-18T14:00:34.187248+00:00"
+    },
+    "2026-12-18-15": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: existing open trade",
+        "ETH/USD: trend/momentum not aligned (RSI=59.0, ADX=22.6, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-18T15:00:21.048644+00:00"
+    },
+    "2026-12-18-16": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: existing open trade",
+        "ETH/USD: trend/momentum not aligned (RSI=68.3, ADX=23.0, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T16:00:38.848862+00:00"
+    },
+    "2026-12-18-17": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=58.0, ADX=24.9, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=68.8, ADX=23.9, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T17:00:36.719237+00:00"
+    },
+    "2026-12-18-18": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=59.7, ADX=24.2, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.2, ADX=24.7, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T18:01:20.102748+00:00"
+    },
+    "2026-12-18-19": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=61.3, ADX=23.8, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=68.3, ADX=25.6, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T19:00:36.336267+00:00"
+    },
+    "2026-12-18-20": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=60.9, ADX=23.1, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.6, ADX=26.2, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T20:00:34.123052+00:00"
+    },
+    "2026-12-18-21": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=58.9, ADX=22.3, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.2, ADX=26.5, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T21:00:47.997197+00:00"
+    },
+    "2026-12-18-22": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=63.2, ADX=22.4, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=73.9, ADX=28.0, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T22:01:14.742864+00:00"
+    },
+    "2026-12-18-23": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=57.6, ADX=22.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=69.6, ADX=29.5, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-18T23:00:39.896984+00:00"
+    },
+    "2026-12-19-00": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=57.8, ADX=22.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.5, ADX=30.8, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T00:00:45.095423+00:00"
+    },
+    "2026-12-19-01": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=64.1, ADX=23.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=73.2, ADX=33.0, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T01:00:35.226983+00:00"
+    },
+    "2026-12-19-02": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=71.0, ADX=25.4, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=76.4, ADX=35.2, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T02:00:38.382548+00:00"
+    },
+    "2026-12-19-03": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=66.5, ADX=27.1, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=73.2, ADX=37.3, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T03:00:49.838125+00:00"
+    },
+    "2026-12-19-04": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=67.9, ADX=28.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=73.7, ADX=39.2, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T04:00:33.409245+00:00"
+    },
+    "2026-12-19-05": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=67.4, ADX=30.1, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=72.8, ADX=41.0, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T05:00:50.571847+00:00"
+    },
+    "2026-12-19-06": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=69.2, ADX=31.2, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=75.2, ADX=42.9, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T06:00:32.912255+00:00"
+    },
+    "2026-12-19-07": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=68.9, ADX=32.3, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=74.0, ADX=44.7, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T07:00:27.811377+00:00"
+    },
+    "2026-12-19-08": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=70.7, ADX=33.4, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=76.0, ADX=46.6, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T08:00:50.511494+00:00"
+    },
+    "2026-12-19-09": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=65.7, ADX=34.0, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=71.6, ADX=48.5, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T09:01:11.923378+00:00"
+    },
+    "2026-12-19-10": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=66.3, ADX=34.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=71.5, ADX=50.2, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T10:00:54.234692+00:00"
+    },
+    "2026-12-19-11": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=67.4, ADX=35.1, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=71.9, ADX=51.5, buy votes=3, sell votes=0)"
+      ],
+      "checked_at": "2026-12-19T11:00:38.051259+00:00"
+    },
+    "2026-12-19-12": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=68.2, ADX=35.8, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.9, ADX=52.6, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T12:00:46.700520+00:00"
+    },
+    "2026-12-19-13": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=66.9, ADX=36.2, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.5, ADX=52.7, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T13:00:28.479108+00:00"
+    },
+    "2026-12-19-14": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=68.7, ADX=36.8, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=67.7, ADX=52.7, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T14:00:51.806507+00:00"
+    },
+    "2026-12-19-15": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=68.3, ADX=37.5, buy votes=3, sell votes=0)",
+        "ETH/USD: trend/momentum not aligned (RSI=65.2, ADX=52.8, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T15:00:30.932709+00:00"
+    },
+    "2026-12-19-16": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=67.2, ADX=38.1, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=66.7, ADX=52.9, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T16:00:33.963631+00:00"
+    },
+    "2026-12-19-17": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=65.0, ADX=38.1, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=65.8, ADX=52.9, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T17:00:52.672724+00:00"
+    },
+    "2026-12-19-18": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=55.3, ADX=35.9, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=53.6, ADX=50.0, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T18:00:40.068558+00:00"
+    },
+    "2026-12-19-19": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=55.8, ADX=33.9, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=54.0, ADX=47.3, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T19:00:48.595985+00:00"
+    },
+    "2026-12-19-20": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=57.1, ADX=32.2, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=53.2, ADX=44.9, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T20:00:30.177778+00:00"
+    },
+    "2026-12-19-21": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=58.5, ADX=30.6, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=56.2, ADX=42.5, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T21:00:26.436118+00:00"
+    },
+    "2026-12-19-22": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=63.1, ADX=29.9, buy votes=2, sell votes=1)",
+        "ETH/USD: trend/momentum not aligned (RSI=62.1, ADX=41.2, buy votes=2, sell votes=1)"
+      ],
+      "checked_at": "2026-12-19T22:00:49.092271+00:00"
+    }
+  },
+  "last_signal_hour": "2026-12-19-22",
+  "signal_count": 1
+}
