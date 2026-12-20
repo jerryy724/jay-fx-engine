@@ -449,6 +449,14 @@
         "ETH/USD: live price moved 1.06 ATR from the last closed candle"
       ],
       "checked_at": "2026-12-20T14:00:31.245261+00:00"
+    },
+    "2026-12-20-15": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=41.0, ADX=22.1, buy votes=0, sell votes=3)",
+        "ETH/USD: trend/momentum not aligned (RSI=37.1, ADX=19.2, buy votes=0, sell votes=3)"
+      ],
+      "checked_at": "2026-12-20T15:00:35.727296+00:00"
     }
   },
   "last_signal_hour": "2026-12-20-14",
