@@ -385,6 +385,14 @@
         "ETH/USD: trend/momentum not aligned (RSI=49.0, ADX=29.5, buy votes=0, sell votes=2)"
       ],
       "checked_at": "2026-12-20T06:00:36.070753+00:00"
+    },
+    "2026-12-20-07": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: trend/momentum not aligned (RSI=44.7, ADX=24.7, buy votes=0, sell votes=3)",
+        "ETH/USD: trend/momentum not aligned (RSI=50.5, ADX=27.7, buy votes=0, sell votes=2)"
+      ],
+      "checked_at": "2026-12-20T07:00:36.698488+00:00"
     }
   },
   "last_signal_hour": "2026-12-20-06",
