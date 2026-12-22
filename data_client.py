@@ -6,7 +6,25 @@ Fallback: Twelve Data API (For FX pairs or if Binance fails)
 import requests
 import time
 import os
-from config import TWELVEDATA_API_KEY, BINANCE_BASE_URL
+import config
+
+# Safely get config variables to prevent startup crashes
+TWELVEDATA_API_KEY = getattr(config, 'TWELVEDATA_API_KEY', '')
+BINANCE_BASE_URL = getattr(config, 'BINANCE_BASE_URL', 'https://api.binance.com/api/v3')
+
+
+def twelvedata_get(endpoint, params, timeout=20):
+    """
+    Core wrapper for Twelve Data API calls.
+    (This was the missing function causing your AttributeError crash).
+    """
+    params = dict(params)
+    params["apikey"] = TWELVEDATA_API_KEY
+    url = f"https://api.twelvedata.com/{endpoint}"
+    response = requests.get(url, params=params, timeout=timeout)
+    response.raise_for_status()
+    return response.json()
+
 
 def get_klines(pair: str, interval: str, limit: int = 100):
     """
@@ -26,7 +44,7 @@ def get_klines(pair: str, interval: str, limit: int = 100):
 
 
 def fetch_binance_klines(pair: str, interval: str, limit: int):
-    """Fetch data from Binance Public API"""
+    """Fetch data from Binance Public API (with GitHub Actions bypass)"""
     try:
         # Format pair for Binance (e.g., "BTC/USD" -> "BTCUSDT", "ETH/USD" -> "ETHUSDT")
         symbol = pair.replace("/", "").replace("USD", "USDT").upper()
@@ -35,37 +53,51 @@ def fetch_binance_klines(pair: str, interval: str, limit: int):
         interval_map = {"1h": "1h", "4h": "4h", "15m": "15m", "1d": "1d"}
         binance_interval = interval_map.get(interval, "1h")
         
-        url = f"{BINANCE_BASE_URL}/klines"
-        params = {
-            "symbol": symbol,
-            "interval": binance_interval,
-            "limit": limit
-        }
+        # Multiple endpoints to bypass GitHub Actions US-cloud IP blocks
+        endpoints = [
+            BINANCE_BASE_URL,
+            "https://data-api.binance.vision/api/v3",
+            "https://api1.binance.com/api/v3"
+        ]
         
-        response = requests.get(url, params=params, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-        
-        if not data or not isinstance(data, list):
-            return None
-            
-        # Binance returns: [open_time, open, high, low, close, volume, close_time, ...]
-        opens = [float(k[1]) for k in data]
-        highs = [float(k[2]) for k in data]
-        lows = [float(k[3]) for k in data]
-        closes = [float(k[4]) for k in data]
-        volumes = [float(k[5]) for k in data]
-        # Convert milliseconds to seconds
-        timestamps = [int(k[0]) // 1000 for k in data]
-        
-        return {
-            "opens": opens,
-            "highs": highs,
-            "lows": lows,
-            "closes": closes,
-            "volumes": volumes,
-            "timestamps": timestamps
-        }
+        for base_url in endpoints:
+            try:
+                url = f"{base_url}/klines"
+                params = {
+                    "symbol": symbol,
+                    "interval": binance_interval,
+                    "limit": limit
+                }
+                
+                response = requests.get(url, params=params, timeout=10)
+                response.raise_for_status()
+                data = response.json()
+                
+                if not data or not isinstance(data, list):
+                    continue
+                    
+                # Binance returns: [open_time, open, high, low, close, volume, close_time, ...]
+                opens = [float(k[1]) for k in data]
+                highs = [float(k[2]) for k in data]
+                lows = [float(k[3]) for k in data]
+                closes = [float(k[4]) for k in data]
+                volumes = [float(k[5]) for k in data]
+                # Convert milliseconds to seconds
+                timestamps = [int(k[0]) // 1000 for k in data]
+                
+                return {
+                    "opens": opens,
+                    "highs": highs,
+                    "lows": lows,
+                    "closes": closes,
+                    "volumes": volumes,
+                    "timestamps": timestamps
+                }
+            except Exception:
+                # Try the next endpoint if this one fails
+                continue
+                
+        return None
         
     except Exception as e:
         print(f"⚠️ Binance API failed for {pair}: {e}. Falling back to Twelve Data...")
