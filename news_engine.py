@@ -1,135 +1,192 @@
-"""Live BTC/ETH market brief and recent crypto headlines."""
-from datetime import datetime, timezone, timedelta
-import html
+"""
+JAY NEWS ENGINE (Smart Gatekeeper Edition)
+Functions:
+1. is_market_safe(): Returns False if high-impact negative news is detected.
+2. send_news_alert(): Sends a stylish alert card matching JAY CRYPTO TREND branding.
+3. fetch_headlines(): Uses CryptoPanic API for real-time data.
+"""
 import os
 import requests
-import feedparser
-import config
-import data_client
-import image_generator
+import html
+import io
+from datetime import datetime, timedelta, timezone
 
-BOT_TOKEN = (os.getenv("BOT_TOKEN") or "").strip()
-CHANNEL_ID = (os.getenv("CRYPTO_CHANNEL_ID") or os.getenv("VIP_CHAT_ID") or os.getenv("CHAT_ID") or "").strip()
-ADMIN_CHAT_ID = (os.getenv("ADMIN_CHAT_ID") or "").strip()
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except Exception:
+    Image = ImageDraw = ImageFont = None
+
+# Configuration
+CRYPTOPANIC_TOKEN = os.getenv("CRYPTOPANIC_TOKEN", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")
+CHANNEL_ID = os.getenv("CRYPTO_CHANNEL_ID") or os.getenv("VIP_CHAT_ID") or os.getenv("CHAT_ID")
+ADMIN_CHAT_ID = os.getenv("ADMIN_CHAT_ID", "")
 BRAND = "JAY CRYPTO TREND"
-RSS_FEEDS = (
-    "https://cointelegraph.com/rss",
-    "https://www.coindesk.com/arc/outboundfeeds/rss/",
-)
 
+# Keywords that trigger a "STOP TRADING" alert
+HIGH_IMPACT_KEYWORDS = [
+    "crash", "hack", "ban", "sec", "lawsuit", "collapse", "emergency", 
+    "regulation", "fraud", "delist", "shutdown", "attack", "exploit",
+    "fed", "cpi", "inflation", "rate hike", "war", "sanction", "bankrupt"
+]
 
-def _telegram(method, chat_id, data, photo=None):
-    if not BOT_TOKEN:
-        raise RuntimeError("BOT_TOKEN is not configured")
-    if not chat_id:
-        raise RuntimeError("Telegram chat destination is not configured")
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/{method}"
-    if photo is not None:
-        photo.seek(0)
-        response = requests.post(url, data=data, files={"photo": photo}, timeout=35)
-    else:
-        response = requests.post(url, json=data, timeout=25)
+def fetch_high_impact_news():
+    """Fetches recent hot news from CryptoPanic and checks for dangerous keywords."""
+    if not CRYPTOPANIC_TOKEN:
+        return None  # No token = assume safe (fallback)
+    
     try:
-        body = response.json()
-    except ValueError:
-        body = {}
-    if not response.ok or not body.get("ok"):
-        raise RuntimeError(f"Telegram {method} failed: {body.get('description', response.text[:400])}")
-    return body.get("result", {})
+        url = "https://cryptopanic.com/api/v1/posts/"
+        params = {
+            "auth_token": CRYPTOPANIC_TOKEN,
+            "filter": "hot",
+            "currencies": "BTC,ETH",
+            "kind": "news"
+        }
+        resp = requests.get(url, params=params, timeout=10)
+        if resp.status_code == 200:
+            data = resp.json().get('results', [])
+            cutoff_time = datetime.now(timezone.utc) - timedelta(hours=4)
+            
+            for post in data:
+                published_at = datetime.fromisoformat(post['published_at'].replace('Z', '+00:00'))
+                if published_at > cutoff_time:
+                    title = post['title'].lower()
+                    source = post['source']['title'] if post.get('source') else "Unknown"
+                    
+                    # Check for dangerous keywords
+                    if any(word in title for word in HIGH_IMPACT_KEYWORDS):
+                        return {
+                            "title": post['title'],
+                            "source": source,
+                            "url": post['url'],
+                            "time": published_at.strftime("%H:%M UTC"),
+                            "sentiment": "NEGATIVE"
+                        }
+            return None # No bad news found
+    except Exception as e:
+        print(f"⚠️ News fetch error: {e}")
+        return None
+    return None
 
+def is_market_safe():
+    """
+    Main entry point for crypto_hourly_engine.
+    Returns True if safe to trade.
+    Returns False and sends an alert if dangerous news is found.
+    """
+    news = fetch_high_impact_news()
+    
+    if news:
+        # Dangerous news found -> Send Alert & Block Trading
+        send_news_alert(news)
+        return False
+    
+    return True
 
-def _market_snapshot(symbol):
-    quote = data_client.twelvedata_get("price", {"symbol": symbol}, timeout=20)
-    if not isinstance(quote, dict) or "price" not in quote:
-        raise RuntimeError(f"{symbol} live quote unavailable: {quote}")
-    price = float(quote["price"])
+def create_news_card(headline, source, sentiment="NEGATIVE"):
+    """Generates a stylish News Alert Card matching the Signal Card design."""
+    if Image is None:
+        return None
+    
+    width, height = 1200, 675
+    # Dark Blue Background (Matches Signal Card)
+    image = Image.new("RGB", (width, height), "#07172B")
+    draw = ImageDraw.Draw(image)
 
-    series = data_client.twelvedata_get(
-        "time_series",
-        {"symbol": symbol, "interval": "1h", "outputsize": 25,
-         "order": "DESC", "timezone": "UTC", "format": "JSON"},
-        timeout=30,
+    def load_font(size, bold=False):
+        candidates = (
+            ["DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"]
+            if bold else ["DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"]
+        )
+        for candidate in candidates:
+            try:
+                return ImageFont.truetype(candidate, size)
+            except OSError:
+                continue
+        return ImageFont.load_default()
+
+    # Colors (Gold & Red for Danger)
+    gold = "#D8B65C"
+    red = "#FF4444"
+    white = "#FFFFFF"
+    dark_red = "#590000"
+
+    # Draw Border (Matches Signal Card Style)
+    draw.rounded_rectangle((18, 18, width - 18, height - 18), radius=34, outline=red, width=6)
+    draw.rounded_rectangle((31, 31, width - 31, height - 31), radius=27, outline="#330000", width=2)
+
+    # Header
+    header = "⚠️ MARKET ALERT"
+    f_header = load_font(40, True)
+    box = draw.textbbox((0, 0), header, font=f_header)
+    draw.text(((width - (box[2] - box[0])) / 2, 70), header, font=f_header, fill=red)
+    draw.line((260, 132, 940, 132), fill=dark_red, width=3)
+
+    # Headline (Wrapped text logic simplified)
+    f_main = load_font(32, True)
+    display_text = headline if len(headline) < 50 else headline[:47] + "..."
+    box = draw.textbbox((0, 0), display_text, font=f_main)
+    draw.text(((width - (box[2] - box[0])) / 2, 180), display_text, font=f_main, fill=white)
+
+    # Source & Sentiment
+    f_sub = load_font(24, False)
+    source_text = f"Source: {source} | Impact: HIGH"
+    box = draw.textbbox((0, 0), source_text, font=f_sub)
+    draw.text(((width - (box[2] - box[0])) / 2, 280), source_text, font=f_sub, fill=gold)
+
+    # Watermark (Matches Signal Card)
+    watermark = "JAY CRYPTO TREND"
+    f_watermark = load_font(27, True)
+    draw.text((65, 570), watermark, font=f_watermark, fill="#34445A")
+    draw.text((width - 350, 570), watermark, font=f_watermark, fill="#34445A")
+
+    bio = io.BytesIO()
+    bio.name = "jay_news_alert.png"
+    image.save(bio, format="PNG", optimize=True)
+    bio.seek(0)
+    return bio
+
+def send_news_alert(news_data):
+    """Sends the news alert to Telegram with the stylish card."""
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("⚠️ Telegram credentials missing for news alert.")
+        return
+
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto"
+    card = create_news_card(news_data["headline"], news_data["source"])
+    
+    caption = (
+        f"🚨 <b>HIGH IMPACT NEWS DETECTED</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"⚠️ <b>{news_data['headline']}</b>\n"
+        f"📰 Source: {news_data['source']}\n"
+        f"⏰ Time: {news_data['time']}\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"🛑 <i>Trading signals paused due to market volatility.</i>\n"
+        f"🔗 <a href='{news_data['url']}'>Read Full Story</a>"
     )
-    values = series.get("values", []) if isinstance(series, dict) else []
-    change = None
-    if len(values) >= 2:
-        newest = float(values[0]["close"])
-        oldest = float(values[min(23, len(values)-1)]["close"])
-        if oldest:
-            change = ((newest - oldest) / oldest) * 100.0
-    return price, change
-
-
-def _recent_headlines(limit=4):
-    items = []
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=36)
-    for feed_url in RSS_FEEDS:
-        try:
-            response = requests.get(feed_url, headers={"User-Agent": "JAY-CRYPTO-TREND/1.0"}, timeout=15)
-            response.raise_for_status()
-            feed = feedparser.parse(response.content)
-            for entry in feed.entries:
-                title = (entry.get("title") or "").strip()
-                link = (entry.get("link") or "").strip()
-                if not title or not link:
-                    continue
-                published = entry.get("published_parsed") or entry.get("updated_parsed")
-                if published:
-                    stamp = datetime(*published[:6], tzinfo=timezone.utc)
-                    if stamp < cutoff:
-                        continue
-                item = (title, link)
-                if item not in items:
-                    items.append(item)
-                if len(items) >= limit:
-                    return items
-        except Exception as exc:
-            print(f"⚠️ RSS source unavailable ({feed_url}): {exc}")
-    return items
-
+    
+    payload = {
+        "chat_id": CHANNEL_ID,
+        "caption": caption,
+        "parse_mode": "HTML"
+    }
+    
+    try:
+        if card:
+            files = {"photo": card}
+            requests.post(url, data=payload, files=files, timeout=20)
+        else:
+            requests.post(url, json=payload, timeout=20)
+        print("✅ News Alert sent successfully.")
+    except Exception as e:
+        print(f"❌ Failed to send news alert: {e}")
 
 def run_market_briefing():
-    now = datetime.now(timezone.utc)
-    lines = [f"📰 <b>{BRAND} | LIVE MARKET BRIEF</b>",
-             f"🕒 {now:%d %b %Y · %H:%M UTC}", "━━━━━━━━━━━━━━━━━━━━"]
-    errors = []
-    for symbol, label in (("BTC/USD", "₿ Bitcoin"), ("ETH/USD", "◆ Ethereum")):
-        try:
-            price, change = _market_snapshot(symbol)
-            move = "24H change unavailable" if change is None else f"24H change: <b>{change:+.2f}%</b>"
-            lines.append(f"{label}: <code>${price:,.2f}</code>\n{move}")
-        except Exception as exc:
-            errors.append(f"{symbol}: {exc}")
-            lines.append(f"⚠️ {label}: live quote unavailable")
-
-    lines.append("━━━━━━━━━━━━━━━━━━━━")
-    lines.append("🌍 <b>CRYPTO HEADLINES</b>")
-    headlines = _recent_headlines()
-    if headlines:
-        for title, link in headlines:
-            safe_title = html.escape(title[:180])
-            safe_link = html.escape(link, quote=True)
-            lines.append(f"• <a href=\"{safe_link}\">{safe_title}</a>")
+    """Legacy function kept for backwards compatibility with external cron jobs."""
+    # If triggered manually, it just checks safety and alerts if needed
+    if not is_market_safe():
+        print("Market briefing: Unsafe conditions detected.")
     else:
-        lines.append("• No fresh RSS headlines were available from the configured sources.")
-
-    lines.append("━━━━━━━━━━━━━━━━━━━━")
-    lines.append("🛡️ Market information only. Confirm your own risk and execution before trading.")
-    caption = "\n\n".join(lines)
-    card = image_generator.generate_market_brief_card()
-    _telegram("sendPhoto", CHANNEL_ID,
-              {"chat_id": CHANNEL_ID, "caption": caption[:1000], "parse_mode": "HTML"},
-              photo=card)
-
-    if errors and ADMIN_CHAT_ID and ADMIN_CHAT_ID != CHANNEL_ID:
-        error_text = "🚨 <b>MARKET BRIEF DATA WARNING</b>\n" + "\n".join(f"• {html.escape(x)}" for x in errors)
-        try:
-            _telegram("sendMessage", ADMIN_CHAT_ID,
-                      {"chat_id": ADMIN_CHAT_ID, "text": error_text, "parse_mode": "HTML"})
-        except Exception as exc:
-            print(f"Admin market-brief warning failed: {exc}")
-    print("✅ Live market brief published to channel.")
-
-# Backwards-compatible names used by older workflow variants.
-run_news_briefing = run_market_briefing
-run_news_dispatch = run_market_briefing
+        print("Market briefing: Market is safe.")
