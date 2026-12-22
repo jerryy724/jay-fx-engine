@@ -90,40 +90,61 @@ ADMIN_CHAT_ID = (os.getenv("ADMIN_CHAT_ID") or "").strip()
 # ============================================================
 # BINANCE PUBLIC API (Primary data source for crypto)
 # ============================================================
+# Multiple endpoints to bypass GitHub Actions US-cloud IP blocks
+BINANCE_ENDPOINTS = [
+    "https://api.binance.com/api/v3",
+    "https://data-api.binance.vision/api/v3",
+    "https://api1.binance.com/api/v3",
+]
+
 def _binance_symbol(symbol: str) -> str:
     """Convert 'BTC/USD' to Binance format 'BTCUSDT'."""
     return ASSETS.get(symbol, {}).get("binance", symbol.replace("/", "USDT"))
 
 
 def binance_live_price(symbol: str) -> float:
-    """Fetch current live price from Binance ticker."""
+    """Fetch current live price from Binance ticker (tries mirrors)."""
     binance_sym = _binance_symbol(symbol)
-    url = "https://api.binance.com/api/v3/ticker/price"
-    resp = requests.get(url, params={"symbol": binance_sym}, timeout=10)
-    resp.raise_for_status()
-    return float(resp.json()["price"])
+    last_error = None
+    for base_url in BINANCE_ENDPOINTS:
+        try:
+            url = f"{base_url}/ticker/price"
+            resp = requests.get(url, params={"symbol": binance_sym}, timeout=8)
+            resp.raise_for_status()
+            return float(resp.json()["price"])
+        except Exception as e:
+            last_error = e
+            continue
+    raise RuntimeError(f"All Binance endpoints failed for {symbol}: {last_error}")
 
 
 def binance_klines(symbol: str, interval: str, limit: int = 300) -> list:
     """Fetch klines from Binance and convert to dict format expected by indicators."""
     binance_sym = _binance_symbol(symbol)
-    url = "https://api.binance.com/api/v3/klines"
-    resp = requests.get(url, params={"symbol": binance_sym, "interval": interval, "limit": limit}, timeout=10)
-    resp.raise_for_status()
-    raw = resp.json()
-    
-    bars = []
-    for k in raw:
-        dt = datetime.fromtimestamp(int(k[0]) / 1000, tz=timezone.utc)
-        bars.append({
-            "datetime": dt.strftime("%Y-%m-%d %H:%M:%S"),
-            "open": float(k[1]),
-            "high": float(k[2]),
-            "low": float(k[3]),
-            "close": float(k[4]),
-            "volume": float(k[5]),
-        })
-    return bars
+    last_error = None
+    for base_url in BINANCE_ENDPOINTS:
+        try:
+            url = f"{base_url}/klines"
+            resp = requests.get(url, params={"symbol": binance_sym, "interval": interval, "limit": limit}, timeout=8)
+            resp.raise_for_status()
+            raw = resp.json()
+            
+            bars = []
+            for k in raw:
+                dt = datetime.fromtimestamp(int(k[0]) / 1000, tz=timezone.utc)
+                bars.append({
+                    "datetime": dt.strftime("%Y-%m-%d %H:%M:%S"),
+                    "open": float(k[1]),
+                    "high": float(k[2]),
+                    "low": float(k[3]),
+                    "close": float(k[4]),
+                    "volume": float(k[5]),
+                })
+            return bars
+        except Exception as e:
+            last_error = e
+            continue
+    raise RuntimeError(f"All Binance endpoints failed for {symbol}: {last_error}")
 
 
 # ============================================================
@@ -283,7 +304,6 @@ def fetch_live_price(symbol):
         print(f"⚠️ Binance live price failed for {symbol}: {e}. Trying Twelve Data...")
 
     # 2. Fallback to Twelve Data
-    # FIXED: Safely check for TWELVEDATA_API_KEY instead of TWELVE_DATA_KEYS
     td_key = getattr(config, 'TWELVEDATA_API_KEY', None)
     if not td_key:
         raise RuntimeError("No Twelve Data API key configured (and Binance also failed)")
@@ -343,8 +363,7 @@ def fetch_closed_market(symbol, now):
 
 
 # ============================================================
-# STRATEGY ENGINE
-# V2 RELAXED: 4H trend + momentum votes (crypto-optimized)
+# STRATEGY ENGINE (Relaxed for Real-World Crypto)
 # ============================================================
 def analyse_asset(symbol, now):
     label = ASSETS[symbol]["name"]
