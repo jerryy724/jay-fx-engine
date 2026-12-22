@@ -6,10 +6,10 @@ prealert  -> minute 00-04
 signal    -> minute 05-12
 tracker   -> monitor open trades
 diagnose  -> check system health
-
 Data Sources:
-  Primary: Binance Public API (free, no rate limits, best for crypto)
-  Fallback: Twelve Data API (reliable backup)
+Primary: Binance Public API (free, no rate limits, best for crypto)
+Fallback: Twelve Data API (reliable backup)
+News Integration: news_engine.py (High-impact news filter)
 """
 import html
 import io
@@ -21,13 +21,13 @@ import requests
 import config
 import data_client
 import indicators
+import news_engine  # NEW: Import the dedicated news module
 from prealerts import get_prealert_message
 
 try:
     from PIL import Image, ImageDraw, ImageFont
 except Exception:
     Image = ImageDraw = ImageFont = None
-
 
 # ============================================================
 # SETTINGS
@@ -44,10 +44,10 @@ RSI_PERIOD = 14
 ATR_PERIOD = 14
 ADX_PERIOD = 14
 
-# --- RELAXED TRADING PARAMETERS (Real-world crypto optimized) ---
-ADX_MIN = 12.0              # Was 16.0 (too strict for 1H crypto)
-RSI_BUY = 55.0              # Was 51.0 (avoids noise, confirms momentum)
-RSI_SELL = 45.0             # Was 49.0 (avoids noise)
+# --- RELAXED TRADING PARAMETERS (Optimized for more signals) ---
+ADX_MIN = 10.0              # Relaxed from 12.0 to catch weaker trends
+RSI_BUY = 52.0              # Relaxed from 55.0 to catch early momentum
+RSI_SELL = 48.0             # Relaxed from 45.0
 MOMENTUM_VOTES_REQUIRED = 2 
 SL_ATR = 1.5
 TP_ATR_MULTIPLES = (1.5, 3.0, 4.5)
@@ -59,9 +59,9 @@ MAX_DATA_AGE_HOURS = 0.25
 MAX_4H_DATA_AGE_HOURS = 4.25
 PREALERT_WINDOW = (0, 4)
 SIGNAL_WINDOW = (5, 12)
-LIVE_GAP_ATR_MAX = 1.5      # Was 0.75 (crypto moves 0.8 ATR normally)
-RSI_OVERBOUGHT = 78.0       # Was 72.0 (lets strong trends run)
-RSI_OVERSOLD = 22.0         # Was 28.0
+LIVE_GAP_ATR_MAX = 2.0      # Relaxed from 1.5 to allow larger spikes
+RSI_OVERBOUGHT = 78.0       
+RSI_OVERSOLD = 22.0         
 
 # Production defaults to live publishing. GitHub Actions also sets this explicitly.
 CRYPTO_MODE = (os.getenv("CRYPTO_MODE") or "live").strip().lower()
@@ -86,7 +86,6 @@ VIP_CHAT_ID = CHANNEL_CHAT_ID
 FREE_CHAT_ID = CHANNEL_CHAT_ID
 ADMIN_CHAT_ID = (os.getenv("ADMIN_CHAT_ID") or "").strip()
 
-
 # ============================================================
 # BINANCE PUBLIC API (Primary data source for crypto)
 # ============================================================
@@ -100,7 +99,6 @@ BINANCE_ENDPOINTS = [
 def _binance_symbol(symbol: str) -> str:
     """Convert 'BTC/USD' to Binance format 'BTCUSDT'."""
     return ASSETS.get(symbol, {}).get("binance", symbol.replace("/", "USDT"))
-
 
 def binance_live_price(symbol: str) -> float:
     """Fetch current live price from Binance ticker (tries mirrors)."""
@@ -116,7 +114,6 @@ def binance_live_price(symbol: str) -> float:
             last_error = e
             continue
     raise RuntimeError(f"All Binance endpoints failed for {symbol}: {last_error}")
-
 
 def binance_klines(symbol: str, interval: str, limit: int = 300) -> list:
     """Fetch klines from Binance and convert to dict format expected by indicators."""
@@ -146,7 +143,6 @@ def binance_klines(symbol: str, interval: str, limit: int = 300) -> list:
             continue
     raise RuntimeError(f"All Binance endpoints failed for {symbol}: {last_error}")
 
-
 # ============================================================
 # MODE AND TIME
 # ============================================================
@@ -160,14 +156,11 @@ def destination(channel_id):
         )
     return ADMIN_CHAT_ID
 
-
 def utc_now():
     return datetime.now(timezone.utc)
 
-
 def hour_key(now):
     return now.strftime("%Y-%m-%d-%H")
-
 
 # ============================================================
 # STATE MANAGEMENT
@@ -202,14 +195,12 @@ def load_state():
         print(f"Migrated existing engine state from {source_file} to {STATE_FILE}")
     return state
 
-
 def save_state(state):
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     temp = STATE_FILE.with_suffix(".tmp")
     with temp.open("w", encoding="utf-8") as f:
         json.dump(state, f, indent=2)
     temp.replace(STATE_FILE)
-
 
 # ============================================================
 # TELEGRAM DELIVERY
@@ -236,7 +227,6 @@ def telegram(method, chat_id, payload, photo=None):
     except requests.RequestException as exc:
         raise RuntimeError(f"Telegram {method} network error: {exc}") from exc
 
-
 def send_text(chat_id, message):
     try:
         return telegram(
@@ -253,7 +243,6 @@ def send_text(chat_id, message):
             "sendMessage", chat_id,
             {"chat_id": chat_id, "text": message[:3900]},
         )
-
 
 def send_photo(chat_id, image, caption):
     if image is None:
@@ -272,7 +261,6 @@ def send_photo(chat_id, image, caption):
         print(f"Photo send failed; trying text: {photo_error}")
         return send_text(chat_id, caption)
 
-
 def notify_admin(message):
     if not ADMIN_CHAT_ID or ADMIN_CHAT_ID in {VIP_CHAT_ID, FREE_CHAT_ID}:
         print("ADMIN: " + message)
@@ -289,7 +277,6 @@ def notify_admin(message):
         )
     except Exception as exc:
         print(f"Admin notification failed: {exc}")
-
 
 # ============================================================
 # MARKET DATA (Binance Primary, Twelve Data Fallback)
@@ -313,7 +300,6 @@ def fetch_live_price(symbol):
         return float(data["price"])
     except (KeyError, TypeError, ValueError):
         raise RuntimeError(f"{symbol}: live price unavailable from both sources: {data}")
-
 
 def fetch_closed_market(symbol, now):
     bars_1h = None
@@ -361,7 +347,6 @@ def fetch_closed_market(symbol, now):
 
     return bars_1h, bars_4h
 
-
 # ============================================================
 # STRATEGY ENGINE (Relaxed for Real-World Crypto)
 # ============================================================
@@ -386,7 +371,7 @@ def analyse_asset(symbol, now):
     price = fetch_live_price(symbol)
     live_gap_atr = abs(price - candle_close) / atr_value
 
-    # RELAXED: Allow normal crypto volatility (was 0.75)
+    # RELAXED: Allow normal crypto volatility (was 1.5, now 2.0)
     if live_gap_atr > LIVE_GAP_ATR_MAX:
         return None, (
             f"{symbol}: live price moved {live_gap_atr:.2f} ATR from the "
@@ -420,11 +405,11 @@ def analyse_asset(symbol, now):
             f"buy votes={buy_votes}, sell votes={sell_votes})"
         )
 
-    # RELAXED ADX (was 16.0)
+    # RELAXED ADX (was 12.0, now 10.0)
     if adx_value < ADX_MIN:
         return None, f"{symbol}: ADX {adx_value:.1f} below minimum {ADX_MIN:.1f}"
 
-    # RELAXED RSI EXTREMES: Let strong trends run (was 72 / 28)
+    # RELAXED RSI EXTREMES: Let strong trends run
     if direction == "BUY" and rsi_value >= RSI_OVERBOUGHT:
         return None, f"{symbol}: BUY rejected as overbought (RSI {rsi_value:.1f})"
     if direction == "SELL" and rsi_value <= RSI_OVERSOLD:
@@ -461,8 +446,11 @@ def analyse_asset(symbol, now):
         "created_at": now.isoformat(),
     }, "QUALIFIED"
 
-
 def scan_market(now):
+    # NEW: Check News Safety First
+    if not news_engine.is_market_safe():
+        return [], ["HIGH IMPACT NEWS DETECTED - TRADING PAUSED"]
+
     candidates = []
     reasons = []
     state = load_state()
@@ -486,18 +474,15 @@ def scan_market(now):
     candidates.sort(key=lambda x: x["score"], reverse=True)
     return candidates, reasons
 
-
 # ============================================================
 # MESSAGE FORMATTING
 # ============================================================
 def money(value):
     return f"${value:,.2f}"
 
-
 def prealert_message(signal, now):
     pair = signal.get("symbol", "BTC/USD")
     return get_prealert_message(pair, now.hour)
-
 
 def signal_caption(signal, number, now):
     side_icon = "🟢" if signal["direction"] == "BUY" else "🔴"
@@ -520,7 +505,6 @@ def signal_caption(signal, number, now):
         f"<i>Use position sizing based on the distance between entry and stop. "
         f"Never risk money you cannot afford to lose.</i>"
     )
-
 
 # ============================================================
 # SIGNAL CARD GENERATOR
@@ -580,7 +564,6 @@ def make_signal_card(signal, number):
     bio.seek(0)
     return bio
 
-
 # ============================================================
 # JOB 1: FREE PRE-ALERT
 # ============================================================
@@ -599,7 +582,9 @@ def job_prealert(now=None):
     if not candidates:
         detail = "\n".join(reasons)
         print("NO QUALIFIED SETUP:\n" + detail)
-        notify_admin(f"No qualifying setup at {now:%Y-%m-%d %H:%M} UTC.\n{detail}")
+        # Only notify admin if it's NOT a news pause (news sends its own alert)
+        if "HIGH IMPACT NEWS" not in detail:
+            notify_admin(f"No qualifying setup at {now:%Y-%m-%d %H:%M} UTC.\n{detail}")
         state["prealerts"][key] = {
             "sent": False,
             "reason": reasons,
@@ -620,7 +605,6 @@ def job_prealert(now=None):
     state["prealerts"] = dict(list(state["prealerts"].items())[-72:])
     save_state(state)
     print(f"Pre-alert successfully published: {winner['direction']} {winner['symbol']}")
-
 
 # ============================================================
 # JOB 2: MAIN SIGNAL
@@ -701,7 +685,6 @@ def job_signal(now=None):
     state["last_signal_hour"] = key
     save_state(state)
     print(f"Signal #{number} successfully published and recorded.")
-
 
 # ============================================================
 # JOB 3: TRADE TRACKER
@@ -824,15 +807,13 @@ def job_tracker(now=None):
         save_state(state)
     print(f"Tracker complete. Open={len(state['open_trades'])}; closed history={len(state['closed_trades'])}")
 
-
 # ============================================================
 # JOB 4: DIAGNOSTICS
 # ============================================================
 def job_diagnose(now=None):
     now = now or utc_now()
-    
-    # FIXED: Safely check for TWELVEDATA_API_KEY instead of TWELVE_DATA_KEYS
     td_key_exists = bool(getattr(config, 'TWELVEDATA_API_KEY', None))
+    news_active = bool(os.getenv("CRYPTOPANIC_TOKEN"))
     
     lines = [
         f"Time: {now.isoformat()}",
@@ -844,6 +825,7 @@ def job_diagnose(now=None):
         f"ADMIN_CHAT_ID configured: {bool(ADMIN_CHAT_ID)}",
         f"Twelve Data API key configured: {td_key_exists}",
         f"Binance API: PRIMARY (no key required)",
+        f"News Engine: {'ACTIVE' if news_active else 'INACTIVE'}",
     ]
     for symbol in ASSETS:
         try:
@@ -860,7 +842,6 @@ def job_diagnose(now=None):
     report = "\n".join(lines)
     print(report)
     notify_admin(report)
-
 
 # ============================================================
 # ACTION ROUTER
@@ -883,7 +864,6 @@ def run(action):
     if action not in actions:
         raise ValueError(f"Unknown crypto engine action: {action}")
     actions[action]()
-
 
 if __name__ == "__main__":
     import sys
