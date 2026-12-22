@@ -10,14 +10,11 @@ diagnose  -> check system health
 Data Sources:
   Primary: Binance Public API (free, no rate limits, best for crypto)
   Fallback: Twelve Data API (reliable backup)
-
-Uses existing indicators.py for calculations.
 """
 import html
 import io
 import json
 import os
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import requests
@@ -48,10 +45,10 @@ ATR_PERIOD = 14
 ADX_PERIOD = 14
 
 # --- RELAXED TRADING PARAMETERS (Real-world crypto optimized) ---
-ADX_MIN = 12.0              # Was 16.0 — too strict for 1H crypto
-RSI_BUY = 55.0              # Was 51.0 — avoided noise, now confirms momentum
-RSI_SELL = 45.0             # Was 49.0 — same logic
-MOMENTUM_VOTES_REQUIRED = 2 # Keep at 2 — still requires confirmation
+ADX_MIN = 12.0              # Was 16.0 (too strict for 1H crypto)
+RSI_BUY = 55.0              # Was 51.0 (avoids noise, confirms momentum)
+RSI_SELL = 45.0             # Was 49.0 (avoids noise)
+MOMENTUM_VOTES_REQUIRED = 2 
 SL_ATR = 1.5
 TP_ATR_MULTIPLES = (1.5, 3.0, 4.5)
 TP_R_MULTIPLES = (1.0, 2.0, 3.0)
@@ -62,15 +59,11 @@ MAX_DATA_AGE_HOURS = 0.25
 MAX_4H_DATA_AGE_HOURS = 4.25
 PREALERT_WINDOW = (0, 4)
 SIGNAL_WINDOW = (5, 12)
-LIVE_GAP_ATR_MAX = 1.5      # Was 0.75 — crypto moves 0.8 ATR normally
-RSI_OVERBOUGHT = 78.0       # Was 72 — let strong trends run
-RSI_OVERSOLD = 22.0         # Was 28 — same logic
+LIVE_GAP_ATR_MAX = 1.5      # Was 0.75 (crypto moves 0.8 ATR normally)
+RSI_OVERBOUGHT = 78.0       # Was 72.0 (lets strong trends run)
+RSI_OVERSOLD = 22.0         # Was 28.0
 
-# Binance API configuration
-BINANCE_BASE_URL = "https://api.binance.com/api/v3"
-BINANCE_TIMEOUT = 10
-
-# Production defaults to live publishing.
+# Production defaults to live publishing. GitHub Actions also sets this explicitly.
 CRYPTO_MODE = (os.getenv("CRYPTO_MODE") or "live").strip().lower()
 if CRYPTO_MODE not in {"live", "shadow"}:
     raise RuntimeError("CRYPTO_MODE must be live or shadow")
@@ -88,6 +81,7 @@ CHANNEL_CHAT_ID = (
     or DEFAULT_CHAT
 ).strip()
 
+# Both public-facing message streams use the configured crypto channel.
 VIP_CHAT_ID = CHANNEL_CHAT_ID
 FREE_CHAT_ID = CHANNEL_CHAT_ID
 ADMIN_CHAT_ID = (os.getenv("ADMIN_CHAT_ID") or "").strip()
@@ -104,33 +98,23 @@ def _binance_symbol(symbol: str) -> str:
 def binance_live_price(symbol: str) -> float:
     """Fetch current live price from Binance ticker."""
     binance_sym = _binance_symbol(symbol)
-    url = f"{BINANCE_BASE_URL}/ticker/price"
-    resp = requests.get(url, params={"symbol": binance_sym}, timeout=BINANCE_TIMEOUT)
+    url = "https://api.binance.com/api/v3/ticker/price"
+    resp = requests.get(url, params={"symbol": binance_sym}, timeout=10)
     resp.raise_for_status()
-    data = resp.json()
-    return float(data["price"])
+    return float(resp.json()["price"])
 
 
 def binance_klines(symbol: str, interval: str, limit: int = 300) -> list:
-    """
-    Fetch klines from Binance and convert to the dict format
-    expected by indicators.closed_bars() and other functions.
-    
-    Returns list of dicts: [{"datetime": "...", "open": ..., "high": ..., ...}, ...]
-    """
+    """Fetch klines from Binance and convert to dict format expected by indicators."""
     binance_sym = _binance_symbol(symbol)
-    # Map interval format: "1h" -> "1h", "4h" -> "4h" (same for Binance)
-    url = f"{BINANCE_BASE_URL}/klines"
-    params = {"symbol": binance_sym, "interval": interval, "limit": limit}
-    resp = requests.get(url, params=params, timeout=BINANCE_TIMEOUT)
+    url = "https://api.binance.com/api/v3/klines"
+    resp = requests.get(url, params={"symbol": binance_sym, "interval": interval, "limit": limit}, timeout=10)
     resp.raise_for_status()
     raw = resp.json()
     
     bars = []
     for k in raw:
-        # Binance: [open_time, open, high, low, close, volume, close_time, ...]
-        open_time_ms = int(k[0])
-        dt = datetime.fromtimestamp(open_time_ms / 1000, tz=timezone.utc)
+        dt = datetime.fromtimestamp(int(k[0]) / 1000, tz=timezone.utc)
         bars.append({
             "datetime": dt.strftime("%Y-%m-%d %H:%M:%S"),
             "open": float(k[1]),
@@ -290,8 +274,7 @@ def notify_admin(message):
 # MARKET DATA (Binance Primary, Twelve Data Fallback)
 # ============================================================
 def fetch_live_price(symbol):
-    """Fetch live price: Binance first, Twelve Data fallback."""
-    # Try Binance first
+    # 1. Try Binance first (Primary for crypto)
     try:
         price = binance_live_price(symbol)
         if price and price > 0:
@@ -299,9 +282,12 @@ def fetch_live_price(symbol):
     except Exception as e:
         print(f"⚠️ Binance live price failed for {symbol}: {e}. Trying Twelve Data...")
 
-    # Fallback to Twelve Data
-    if not config.TWELVE_DATA_KEYS:
-        raise RuntimeError("No Twelve Data API key configured (Binance also failed)")
+    # 2. Fallback to Twelve Data
+    # FIXED: Safely check for TWELVEDATA_API_KEY instead of TWELVE_DATA_KEYS
+    td_key = getattr(config, 'TWELVEDATA_API_KEY', None)
+    if not td_key:
+        raise RuntimeError("No Twelve Data API key configured (and Binance also failed)")
+    
     data = data_client.twelvedata_get("price", {"symbol": symbol}, timeout=20)
     try:
         return float(data["price"])
@@ -310,32 +296,23 @@ def fetch_live_price(symbol):
 
 
 def fetch_closed_market(symbol, now):
-    """
-    Fetch closed 1H and 4H bars.
-    Binance primary, Twelve Data fallback.
-    """
     bars_1h = None
     bars_4h = None
 
-    # --- Try Binance first ---
+    # 1. Try Binance first
     try:
         raw_1h = binance_klines(symbol, "1h", limit=300)
         raw_4h = binance_klines(symbol, "4h", limit=300)
         
-        # Binance klines are already closed candles (except possibly the last one)
-        # We need to filter to only closed bars using indicators.closed_bars
         bars_1h = indicators.closed_bars(raw_1h, 1, now)
         bars_4h = indicators.closed_bars(raw_4h, 4, now)
-        
-        # Binance returns data in chronological order (oldest first)
-        # which is what indicators.closed_bars expects
         print(f"✅ {symbol}: Data fetched from Binance (1H={len(bars_1h)}, 4H={len(bars_4h)})")
     except Exception as e:
         print(f"⚠️ Binance klines failed for {symbol}: {e}. Falling back to Twelve Data...")
         bars_1h = None
         bars_4h = None
 
-    # --- Fallback to Twelve Data ---
+    # 2. Fallback to Twelve Data
     if bars_1h is None or bars_4h is None:
         bars_1h_raw = indicators.fetch_bars(symbol, "1h", 300)
         bars_4h_raw = indicators.fetch_bars(symbol, "4h", 300)
@@ -343,7 +320,7 @@ def fetch_closed_market(symbol, now):
         bars_4h = indicators.closed_bars(bars_4h_raw, 4, now)
         print(f"🔄 {symbol}: Data fetched from Twelve Data (1H={len(bars_1h)}, 4H={len(bars_4h)})")
 
-    # --- Validation ---
+    # 3. Validation (Preserved from your original robust logic)
     if len(bars_1h) < 219:
         raise RuntimeError(f"{symbol}: need 219 closed 1H candles; got {len(bars_1h)}")
     if len(bars_4h) < 219:
@@ -390,16 +367,14 @@ def analyse_asset(symbol, now):
     price = fetch_live_price(symbol)
     live_gap_atr = abs(price - candle_close) / atr_value
 
-    # --- RELAXED: Allow normal crypto volatility ---
+    # RELAXED: Allow normal crypto volatility (was 0.75)
     if live_gap_atr > LIVE_GAP_ATR_MAX:
         return None, (
             f"{symbol}: live price moved {live_gap_atr:.2f} ATR from the "
             f"last closed candle (max {LIVE_GAP_ATR_MAX})"
         )
 
-    # --- RELAXED 4H TREND: Allow healthy pullbacks to EMA50 ---
-    # Old: price > EMA50 > EMA200 (too strict)
-    # New: price > EMA200 AND EMA50 > EMA200 (allows pullback entries)
+    # RELAXED 4H TREND: Allow healthy pullbacks to EMA50
     bullish_trend = (closes_4h[-1] > ema200_4h) and (ema50_4h > ema200_4h)
     bearish_trend = (closes_4h[-1] < ema200_4h) and (ema50_4h < ema200_4h)
 
@@ -426,11 +401,11 @@ def analyse_asset(symbol, now):
             f"buy votes={buy_votes}, sell votes={sell_votes})"
         )
 
-    # --- RELAXED ADX ---
+    # RELAXED ADX (was 16.0)
     if adx_value < ADX_MIN:
         return None, f"{symbol}: ADX {adx_value:.1f} below minimum {ADX_MIN:.1f}"
 
-    # --- RELAXED RSI EXTREMES: Let strong trends run ---
+    # RELAXED RSI EXTREMES: Let strong trends run (was 72 / 28)
     if direction == "BUY" and rsi_value >= RSI_OVERBOUGHT:
         return None, f"{symbol}: BUY rejected as overbought (RSI {rsi_value:.1f})"
     if direction == "SELL" and rsi_value <= RSI_OVERSOLD:
@@ -542,8 +517,7 @@ def make_signal_card(signal, number):
     def load_font(size, bold=False):
         candidates = (
             ["DejaVuSerif-Bold.ttf", "LiberationSerif-Bold.ttf"]
-            if bold
-            else ["DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"]
+            if bold else ["DejaVuSerif.ttf", "LiberationSerif-Regular.ttf"]
         )
         for candidate in candidates:
             try:
@@ -553,7 +527,6 @@ def make_signal_card(signal, number):
         return ImageFont.load_default()
 
     gold = "#D8B65C"
-    ivory = "#F8F4E9"
     direction = str(signal.get("direction", "BUY")).upper()
     accent = "#28D7A0" if direction == "BUY" else "#FF6474"
 
@@ -653,13 +626,9 @@ def job_signal(now=None):
         save_state(state)
         return
 
-    # Re-scan both assets using fresh market prices.
     candidates, reasons = scan_market(now)
-
-    # Only publish the same setup that was pre-alerted.
     matching = [
-        c
-        for c in candidates
+        c for c in candidates
         if c["symbol"] == prealert.get("symbol")
         and c["direction"] == prealert.get("direction")
     ]
@@ -739,11 +708,8 @@ def job_tracker(now=None):
         targets = trade["targets"]
         tp_hit = trade["tp_hit"]
 
-        stop_hit = (
-            price <= current_stop if direction == "BUY" else price >= current_stop
-        )
+        stop_hit = (price <= current_stop if direction == "BUY" else price >= current_stop)
 
-        # STOP LOSS
         if stop_hit:
             remaining = float(trade["remaining_weight"])
             stop_r = sign * (current_stop - entry) / risk
@@ -765,7 +731,6 @@ def job_tracker(now=None):
             changed = True
             continue
 
-        # TAKE PROFIT LADDER
         for i, target in enumerate(targets):
             if tp_hit[i]:
                 continue
@@ -809,7 +774,6 @@ def job_tracker(now=None):
                 state["open_trades"].remove(trade)
                 break
 
-        # MAXIMUM HOLDING PERIOD: 72 HOURS
         if trade in state["open_trades"]:
             try:
                 opened = datetime.fromisoformat(trade["opened_at"])
@@ -830,8 +794,7 @@ def job_tracker(now=None):
                     f"⏱ <b>TIME EXIT — {symbol}</b>\n"
                     f"{DIVIDER}\n"
                     f"Signal #{trade['signal_no']:04d} closed after {MAX_HOLD_HOURS} hours.\n"
-                    f"Exit: <code>{money(price)}</code> · "
-                    f"Result: <b>{trade['realized_r']:+.2f}R</b>",
+                    f"Exit: <code>{money(price)}</code> · Result: <b>{trade['realized_r']:+.2f}R</b>",
                 )
                 state["closed_trades"].append(trade)
                 state["open_trades"].remove(trade)
@@ -840,10 +803,7 @@ def job_tracker(now=None):
     if changed:
         state["closed_trades"] = state["closed_trades"][-2000:]
         save_state(state)
-    print(
-        f"Tracker complete. Open={len(state['open_trades'])}; "
-        f"closed history={len(state['closed_trades'])}"
-    )
+    print(f"Tracker complete. Open={len(state['open_trades'])}; closed history={len(state['closed_trades'])}")
 
 
 # ============================================================
@@ -851,6 +811,10 @@ def job_tracker(now=None):
 # ============================================================
 def job_diagnose(now=None):
     now = now or utc_now()
+    
+    # FIXED: Safely check for TWELVEDATA_API_KEY instead of TWELVE_DATA_KEYS
+    td_key_exists = bool(getattr(config, 'TWELVEDATA_API_KEY', None))
+    
     lines = [
         f"Time: {now.isoformat()}",
         f"Mode: {CRYPTO_MODE.upper()}",
@@ -859,17 +823,14 @@ def job_diagnose(now=None):
         f"FREE_CHAT_ID configured: {bool(FREE_CHAT_ID)}",
         f"VIP_CHAT_ID configured: {bool(VIP_CHAT_ID)}",
         f"ADMIN_CHAT_ID configured: {bool(ADMIN_CHAT_ID)}",
-        f"Twelve Data keys configured: {len(config.TWELVE_DATA_KEYS)}",
+        f"Twelve Data API key configured: {td_key_exists}",
         f"Binance API: PRIMARY (no key required)",
     ]
     for symbol in ASSETS:
         try:
             price = fetch_live_price(symbol)
             bars_1h, bars_4h = fetch_closed_market(symbol, now)
-            lines.append(
-                f"{symbol}: OK | price={price:.2f} | "
-                f"closed 1H={len(bars_1h)} | closed 4H={len(bars_4h)}"
-            )
+            lines.append(f"{symbol}: OK | price={price:.2f} | closed 1H={len(bars_1h)} | closed 4H={len(bars_4h)}")
         except Exception as exc:
             lines.append(f"{symbol}: ERROR | {exc}")
 
