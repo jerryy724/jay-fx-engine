@@ -24,23 +24,39 @@ Safety:
     - Fees and slippage included.
     - Does not modify live trade state or history.
 
+Reports:
+    - Sends a readable performance summary to your Telegram private chat.
+    - Saves a timestamped JSON report.
+    - Saves a timestamped CSV trade history.
+    - Does not overwrite older backtest reports.
+
 Run:
     python backtest.py
 
 Optional:
     python backtest.py --limit 1000
+    python backtest.py --telegram-chat-id YOUR_TELEGRAM_CHAT_ID
 """
 
 import argparse
 import csv
+import html
 import json
 import math
+import os
 import sys
+import urllib.parse
+import urllib.request
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import data_client
+
+try:
+    import config
+except ImportError:
+    config = None
 
 
 # ============================================================
@@ -50,7 +66,6 @@ import data_client
 BRAND = "JAY CRYPTO TREND"
 
 ASSETS = ("BTC/USD", "ETH/USD")
-
 ASSET_ORDER = ("BTC/USD", "ETH/USD")
 
 DATA_DIR = Path("backtest_results")
@@ -90,11 +105,189 @@ TP_WEIGHTS = (0.40, 0.30, 0.30)
 MAX_HOLD_HOURS = 120
 LIVE_GAP_ATR_MAX = 2.0
 
+# Assumptions applied to each side of a trade.
 FEE_RATE = 0.0006
 SLIPPAGE_RATE = 0.0002
 
 RISK_PER_TRADE = 0.01
 INITIAL_BALANCE = 10_000.0
+
+TELEGRAM_TIMEOUT = 20
+TELEGRAM_MESSAGE_LIMIT = 3900
+
+
+# ============================================================
+# TELEGRAM CONFIGURATION
+# ============================================================
+
+def config_value(*names):
+    """Read the first available setting from environment/config."""
+
+    for name in names:
+        value = os.getenv(name)
+
+        if value:
+            return str(value).strip()
+
+    if config is not None:
+        for name in names:
+            value = getattr(config, name, None)
+
+            if value:
+                return str(value).strip()
+
+    return None
+
+
+def get_telegram_settings(args=None):
+    token = config_value(
+        "TELEGRAM_BOT_TOKEN",
+        "BOT_TOKEN",
+        "TELEGRAM_TOKEN",
+        "TG_BOT_TOKEN",
+    )
+
+    chat_id = None
+
+    if args and args.telegram_chat_id:
+        chat_id = str(args.telegram_chat_id).strip()
+
+    if not chat_id:
+        chat_id = config_value(
+            "TELEGRAM_ADMIN_CHAT_ID",
+            "ADMIN_CHAT_ID",
+            "OWNER_CHAT_ID",
+            "TELEGRAM_OWNER_ID",
+            "ADMIN_TELEGRAM_ID",
+        )
+
+    return token, chat_id
+
+
+def telegram_send_message(text, token, chat_id):
+    """
+    Send a Telegram message using the Bot API.
+
+    This sends privately to the configured chat ID.
+    It does not publish backtest results to the public channel.
+    """
+
+    if not token or not chat_id:
+        return False, (
+            "Telegram token or private chat ID is missing."
+        )
+
+    url = (
+        f"https://api.telegram.org/bot{token}/sendMessage"
+    )
+
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+
+    data = urllib.parse.urlencode(payload).encode("utf-8")
+
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(
+            request,
+            timeout=TELEGRAM_TIMEOUT,
+        ) as response:
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+        if result.get("ok"):
+            return True, "Telegram message delivered."
+
+        return False, result.get(
+            "description",
+            "Telegram rejected the message.",
+        )
+
+    except Exception as exc:
+        return False, str(exc)
+
+
+def split_telegram_message(message):
+    """Split a long report into Telegram-safe chunks."""
+
+    lines = message.splitlines()
+    chunks = []
+    current = ""
+
+    for line in lines:
+        candidate = (
+            current + "\n" + line
+            if current else line
+        )
+
+        if len(candidate) > TELEGRAM_MESSAGE_LIMIT:
+            if current:
+                chunks.append(current)
+
+            current = line
+
+        else:
+            current = candidate
+
+    if current:
+        chunks.append(current)
+
+    return chunks
+
+
+def send_telegram_report(message, args=None):
+    token, chat_id = get_telegram_settings(args)
+
+    if not token or not chat_id:
+        print()
+        print("TELEGRAM DELIVERY NOT CONFIGURED")
+        print(
+            "Set your bot token and private admin chat ID "
+            "in config.py or environment variables."
+        )
+        print(
+            "You can also provide --telegram-chat-id "
+            "when running the backtest."
+        )
+        return False
+
+    chunks = split_telegram_message(message)
+
+    for index, chunk in enumerate(chunks, start=1):
+        success, detail = telegram_send_message(
+            chunk,
+            token,
+            chat_id,
+        )
+
+        if not success:
+            print()
+            print(
+                f"Telegram delivery failed "
+                f"on message {index}/{len(chunks)}: {detail}"
+            )
+            return False
+
+    print()
+    print(
+        f"Telegram report delivered successfully "
+        f"({len(chunks)} message(s))."
+    )
+
+    return True
 
 
 # ============================================================
@@ -119,7 +312,6 @@ def utc_datetime(value):
 
     text = str(value).strip()
 
-    # Support numeric timestamps supplied as strings.
     try:
         numeric = float(text)
 
@@ -131,6 +323,7 @@ def utc_datetime(value):
                 numeric,
                 tz=timezone.utc,
             )
+
     except (ValueError, TypeError):
         pass
 
@@ -255,7 +448,6 @@ def ema_series(values, period):
         return output
 
     multiplier = 2 / (period + 1)
-
     current = sum(values[:period]) / period
 
     output[period - 1] = current
@@ -273,7 +465,6 @@ def ema_series(values, period):
 
 def ema(values, period):
     series = ema_series(values, period)
-
     return series[-1] if series else None
 
 
@@ -286,7 +477,6 @@ def rsi(values, period=14):
 
     for index in range(1, len(values)):
         change = values[index] - values[index - 1]
-
         gains.append(max(change, 0))
         losses.append(max(-change, 0))
 
@@ -309,9 +499,7 @@ def rsi(values, period=14):
 
     relative_strength = average_gain / average_loss
 
-    return 100 - (
-        100 / (1 + relative_strength)
-    )
+    return 100 - (100 / (1 + relative_strength))
 
 
 def true_range_values(bars):
@@ -364,13 +552,8 @@ def adx(bars, period=14):
         current = bars[index]
         previous = bars[index - 1]
 
-        upward = (
-            current["high"] - previous["high"]
-        )
-
-        downward = (
-            previous["low"] - current["low"]
-        )
+        upward = current["high"] - previous["high"]
+        downward = previous["low"] - current["low"]
 
         plus_dm.append(
             upward
@@ -476,8 +659,7 @@ def macd_histogram(values):
             )
 
     valid = [
-        value
-        for value in macd_values
+        value for value in macd_values
         if value is not None
     ]
 
@@ -494,10 +676,7 @@ def macd_histogram(values):
 # ============================================================
 
 def completed_before(bars, decision_time, interval):
-    """
-    Only include candles whose closing time is at or
-    before the decision timestamp.
-    """
+    """Only use candles that have fully closed by decision_time."""
 
     duration = TIMEFRAMES[interval]
 
@@ -548,61 +727,32 @@ def analyse_setup(
     if len(hourly) < 80:
         return None
 
-    daily_closes = [
-        bar["close"] for bar in daily
-    ]
-
-    four_hour_closes = [
-        bar["close"] for bar in four_hour
-    ]
-
-    hourly_closes = [
-        bar["close"] for bar in hourly
-    ]
+    daily_closes = [bar["close"] for bar in daily]
+    four_hour_closes = [bar["close"] for bar in four_hour]
+    hourly_closes = [bar["close"] for bar in hourly]
 
     # DAILY DIRECTIONAL BIAS
 
-    daily_fast = ema(
-        daily_closes,
-        DAILY_FAST,
-    )
-
-    daily_slow = ema(
-        daily_closes,
-        DAILY_SLOW,
-    )
-
+    daily_fast = ema(daily_closes, DAILY_FAST)
+    daily_slow = ema(daily_closes, DAILY_SLOW)
     last_daily = daily_closes[-1]
 
     if daily_fast is None or daily_slow is None:
         return None
 
-    if (
-        last_daily > daily_slow
-        and daily_fast > daily_slow
-    ):
+    if last_daily > daily_slow and daily_fast > daily_slow:
         direction = "BUY"
 
-    elif (
-        last_daily < daily_slow
-        and daily_fast < daily_slow
-    ):
+    elif last_daily < daily_slow and daily_fast < daily_slow:
         direction = "SELL"
 
     else:
         return None
 
-    # FOUR-HOUR STRUCTURE
+    # FOUR-HOUR TREND STRUCTURE
 
-    fast_4h = ema(
-        four_hour_closes,
-        FOUR_HOUR_FAST,
-    )
-
-    slow_4h = ema(
-        four_hour_closes,
-        FOUR_HOUR_SLOW,
-    )
+    fast_4h = ema(four_hour_closes, FOUR_HOUR_FAST)
+    slow_4h = ema(four_hour_closes, FOUR_HOUR_SLOW)
 
     if fast_4h is None or slow_4h is None:
         return None
@@ -625,39 +775,18 @@ def analyse_setup(
 
     # ONE-HOUR ENTRY STRUCTURE
 
-    fast_1h = ema(
-        hourly_closes,
-        HOURLY_FAST,
-    )
-
-    slow_1h = ema(
-        hourly_closes,
-        HOURLY_SLOW,
-    )
+    fast_1h = ema(hourly_closes, HOURLY_FAST)
+    slow_1h = ema(hourly_closes, HOURLY_SLOW)
 
     if fast_1h is None or slow_1h is None:
         return None
 
     close_1h = hourly_closes[-1]
 
-    rsi_value = rsi(
-        hourly_closes,
-        RSI_PERIOD,
-    )
-
-    atr_value = atr(
-        hourly,
-        ATR_PERIOD,
-    )
-
-    adx_result = adx(
-        hourly,
-        ADX_PERIOD,
-    )
-
-    macd_value = macd_histogram(
-        hourly_closes,
-    )
+    rsi_value = rsi(hourly_closes, RSI_PERIOD)
+    atr_value = atr(hourly, ATR_PERIOD)
+    adx_result = adx(hourly, ADX_PERIOD)
+    macd_value = macd_histogram(hourly_closes)
 
     if (
         rsi_value is None
@@ -739,13 +868,6 @@ def net_r_for_exit(
     direction,
     initial_risk,
 ):
-    """
-    Calculate net R for a fraction of the original position.
-
-    Entry and exit fees are charged proportionally to
-    the fraction being closed.
-    """
-
     sign = 1 if direction == "BUY" else -1
 
     gross_r = (
@@ -770,10 +892,8 @@ def create_trade(
 ):
     direction = setup["direction"]
 
-    raw_entry = next_bar["open"]
-
     entry = adverse_entry(
-        raw_entry,
+        next_bar["open"],
         direction,
     )
 
@@ -787,9 +907,7 @@ def create_trade(
     stop = entry - sign * risk_distance
 
     targets = [
-        entry + (
-            sign * multiple * risk_distance
-        )
+        entry + sign * multiple * risk_distance
         for multiple in TP_R_MULTIPLES
     ]
 
@@ -847,12 +965,6 @@ def close_position(
 
 
 def stop_execution_price(trade, candle):
-    """
-    If a candle opens beyond the stop, use its opening
-    price rather than pretending the stop filled at a
-    better price.
-    """
-
     stop = trade["stop"]
 
     if trade["direction"] == "BUY":
@@ -868,12 +980,11 @@ def stop_execution_price(trade, candle):
 
 def process_trade_candle(trade, candle):
     """
-    Conservative intrabar execution.
+    If stop and target are both touched in one candle,
+    assume the stop happened first.
 
-    If a stop and target are both touched, the stop
-    is assumed to have occurred first.
-
-    Partial target profits are accounted for separately.
+    This is deliberately conservative because OHLC data
+    cannot reveal the exact intrabar price sequence.
     """
 
     direction = trade["direction"]
@@ -903,7 +1014,7 @@ def process_trade_candle(trade, candle):
         item[2] for item in targets_hit
     )
 
-    # STOP FIRST WHEN THE ORDER IS AMBIGUOUS.
+    # Stop takes priority when the candle is ambiguous.
 
     if stop_hit and any_target_hit:
         close_position(
@@ -925,7 +1036,7 @@ def process_trade_candle(trade, candle):
 
         return True
 
-    # PROCESS TARGETS IN ORDER.
+    # Process target levels in order.
 
     for index, target, reached in targets_hit:
         if not reached:
@@ -954,10 +1065,12 @@ def process_trade_candle(trade, candle):
         )
 
         # Move stop to breakeven after TP1 and TP2.
+
         if index in (0, 1):
             trade["stop"] = trade["entry"]
 
         # TP3 closes the remaining position.
+
         if index == 2:
             trade["status"] = "CLOSED"
             trade["exit_time"] = (
@@ -970,25 +1083,18 @@ def process_trade_candle(trade, candle):
 
             return True
 
-    if trade["remaining"] > 0:
-        # If breakeven was activated during this candle
-        # and price also returned to entry, conservatively
-        # close the remaining position at breakeven.
+    # If TP1 or TP2 was reached and price returns to
+    # breakeven, close the remaining position there.
+
+    if trade["remaining"] > 0 and any(trade["tp_hit"]):
         breakeven = trade["entry"]
 
         if direction == "BUY":
-            breakeven_touched = (
-                candle["low"] <= breakeven
-            )
+            breakeven_touched = candle["low"] <= breakeven
         else:
-            breakeven_touched = (
-                candle["high"] >= breakeven
-            )
+            breakeven_touched = candle["high"] >= breakeven
 
-        if (
-            any(trade["tp_hit"])
-            and breakeven_touched
-        ):
+        if breakeven_touched:
             close_position(
                 trade,
                 breakeven,
@@ -1011,15 +1117,8 @@ def calculate_metrics(trades):
         for trade in trades
     ]
 
-    wins = [
-        value for value in results
-        if value > 0
-    ]
-
-    losses = [
-        value for value in results
-        if value < 0
-    ]
+    wins = [value for value in results if value > 0]
+    losses = [value for value in results if value < 0]
 
     gross_profit = sum(wins)
     gross_loss = abs(sum(losses))
@@ -1112,9 +1211,7 @@ def monthly_metrics(trades):
     for trade in trades:
         month = trade["entry_time"][:7]
 
-        groups.setdefault(month, []).append(
-            trade
-        )
+        groups.setdefault(month, []).append(trade)
 
     return {
         month: calculate_metrics(items)
@@ -1130,11 +1227,8 @@ def run_portfolio_backtest(limit):
     """
     Runs BTC and ETH together.
 
-    This is important because the strategy allows only
-    one newly opened trade per hourly cycle globally.
-
-    Existing trades on either asset are managed
-    independently.
+    Open trades on each asset are managed independently.
+    Only one new trade can be opened in an hourly cycle.
     """
 
     histories = {}
@@ -1144,21 +1238,9 @@ def run_portfolio_backtest(limit):
         print(f"LOADING {symbol}")
 
         histories[symbol] = {
-            "1d": fetch_history(
-                symbol,
-                "1d",
-                limit,
-            ),
-            "4h": fetch_history(
-                symbol,
-                "4h",
-                limit,
-            ),
-            "1h": fetch_history(
-                symbol,
-                "1h",
-                limit,
-            ),
+            "1d": fetch_history(symbol, "1d", limit),
+            "4h": fetch_history(symbol, "4h", limit),
+            "1h": fetch_history(symbol, "1h", limit),
         }
 
     hourly_maps = {}
@@ -1198,20 +1280,15 @@ def run_portfolio_backtest(limit):
         current_candles = {}
         current_indices = {}
 
-        # ----------------------------------------------------
-        # 1. PROCESS EXISTING TRADES FIRST
-        # ----------------------------------------------------
+        # 1. Manage existing trades first.
 
         for symbol in ASSETS:
-            index = hourly_maps[symbol].get(
-                candle_time
-            )
+            index = hourly_maps[symbol].get(candle_time)
 
             if index is None:
                 continue
 
             hourly = histories[symbol]["1h"]
-
             candle = hourly[index]
 
             current_candles[symbol] = candle
@@ -1222,8 +1299,6 @@ def run_portfolio_backtest(limit):
             if trade is None:
                 continue
 
-            # Do not process the candle containing the
-            # original entry as a candle after entry.
             entry_time = utc_datetime(
                 trade["entry_time"]
             )
@@ -1270,14 +1345,11 @@ def run_portfolio_backtest(limit):
                 del active_trades[symbol]
 
                 print(
-                    f"CLOSED {symbol} | "
-                    f"MAX HOLD | "
+                    f"CLOSED {symbol} | MAX HOLD | "
                     f"{trade['realized_r']:+.2f}R"
                 )
 
-        # ----------------------------------------------------
-        # 2. ENFORCE ONE SIGNAL PER HOURLY CYCLE
-        # ----------------------------------------------------
+        # 2. Enforce one new signal per hourly cycle.
 
         current_hour = decision_time.strftime(
             "%Y-%m-%d-%H"
@@ -1286,9 +1358,7 @@ def run_portfolio_backtest(limit):
         if current_hour == last_signal_hour:
             continue
 
-        # ----------------------------------------------------
-        # 3. FIND VALID SETUPS ON BOTH ASSETS
-        # ----------------------------------------------------
+        # 3. Find valid setups on both assets.
 
         candidates = []
 
@@ -1303,14 +1373,12 @@ def run_portfolio_backtest(limit):
 
             hourly = histories[symbol]["1h"]
 
-            # A following candle is required for entry.
             if index + 1 >= len(hourly):
                 continue
 
             candle = hourly[index]
             next_bar = hourly[index + 1]
 
-            # Do not enter across a large data gap.
             gap = (
                 next_bar["datetime"]
                 - candle["datetime"]
@@ -1330,10 +1398,7 @@ def run_portfolio_backtest(limit):
                 continue
 
             live_gap_atr = (
-                abs(
-                    next_bar["open"]
-                    - candle["close"]
-                )
+                abs(next_bar["open"] - candle["close"])
                 / setup["atr"]
             )
 
@@ -1349,9 +1414,9 @@ def run_portfolio_backtest(limit):
         if not candidates:
             continue
 
-        # ----------------------------------------------------
-        # 4. APPLY ROTATION PREFERENCE
-        # ----------------------------------------------------
+        # 4. Apply BTC/ETH rotation preference.
+        # If the preferred asset has no setup, use the
+        # other asset if it has a valid setup.
 
         preferred_symbol = ASSET_ORDER[
             rotation_index % len(ASSET_ORDER)
@@ -1365,7 +1430,6 @@ def run_portfolio_backtest(limit):
         )
 
         selected = candidates[0]
-
         symbol = selected["symbol"]
 
         trade = create_trade(
@@ -1378,34 +1442,26 @@ def run_portfolio_backtest(limit):
         if trade is None:
             continue
 
-        # ----------------------------------------------------
-        # 5. REGISTER SUCCESSFUL SIMULATED ENTRY
-        # ----------------------------------------------------
+        # 5. Register simulated entry.
 
         active_trades[symbol] = trade
-
         last_signal_hour = current_hour
 
-        # Rotation advances only after successful entry.
         rotation_index = (
             ASSET_ORDER.index(symbol) + 1
         ) % len(ASSET_ORDER)
 
         print(
-            f"OPENED {symbol} "
-            f"{trade['direction']} | "
+            f"OPENED {symbol} {trade['direction']} | "
             f"Entry: {trade['entry']:.4f} | "
             f"Stop: {trade['stop']:.4f} | "
             f"Time: {trade['entry_time']}"
         )
 
-    # --------------------------------------------------------
-    # 6. CLOSE POSITIONS STILL OPEN AT END OF DATA
-    # --------------------------------------------------------
+    # 6. Close positions still open at the end of data.
 
     for symbol, trade in list(active_trades.items()):
         hourly = histories[symbol]["1h"]
-
         last = hourly[-1]
 
         close_position(
@@ -1418,8 +1474,7 @@ def run_portfolio_backtest(limit):
         completed_trades.append(trade)
 
         print(
-            f"CLOSED {symbol} | "
-            f"END OF DATA | "
+            f"CLOSED {symbol} | END OF DATA | "
             f"{trade['realized_r']:+.2f}R"
         )
 
@@ -1450,13 +1505,8 @@ def save_results(
         timezone.utc
     ).strftime("%Y%m%d_%H%M%S")
 
-    json_path = DATA_DIR / (
-        f"backtest_{timestamp}.json"
-    )
-
-    csv_path = DATA_DIR / (
-        f"backtest_trades_{timestamp}.csv"
-    )
+    json_path = DATA_DIR / f"backtest_{timestamp}.json"
+    csv_path = DATA_DIR / f"backtest_trades_{timestamp}.csv"
 
     history_summary = {}
 
@@ -1466,12 +1516,8 @@ def save_results(
         for interval, bars in frames.items():
             history_summary[symbol][interval] = {
                 "candles": len(bars),
-                "first_candle": (
-                    bars[0]["datetime"].isoformat()
-                ),
-                "last_candle": (
-                    bars[-1]["datetime"].isoformat()
-                ),
+                "first_candle": bars[0]["datetime"].isoformat(),
+                "last_candle": bars[-1]["datetime"].isoformat(),
             }
 
     report = {
@@ -1482,9 +1528,7 @@ def save_results(
         "strategy": {
             "daily": "EMA 50 / EMA 200",
             "4h": "EMA 50 / EMA 200",
-            "1h": (
-                "EMA 20 / EMA 50, RSI, ADX, DI, MACD"
-            ),
+            "1h": "EMA 20 / EMA 50, RSI, ADX, DI, MACD",
             "stop_loss": "1.5 ATR",
             "targets": ["1R", "2R", "3R"],
             "target_weights": [0.40, 0.30, 0.30],
@@ -1503,10 +1547,7 @@ def save_results(
         "trades": trades,
     }
 
-    with json_path.open(
-        "w",
-        encoding="utf-8",
-    ) as file:
+    with json_path.open("w", encoding="utf-8") as file:
         json.dump(
             report,
             file,
@@ -1564,58 +1605,177 @@ def save_results(
     return json_path, csv_path
 
 
+# ============================================================
+# HUMAN-READABLE REPORT
+# ============================================================
+
+def money(value):
+    return f"${value:,.2f}"
+
+
+def format_profit_factor(value):
+    if value is None:
+        return "No losing trades"
+
+    return f"{value:.2f}"
+
+
+def asset_report_lines(symbol, metrics):
+    lines = [
+        f"<b>{html.escape(symbol)} PERFORMANCE</b>",
+        f"Trades: <b>{metrics['total_trades']}</b>",
+        f"Win rate: <b>{metrics['win_rate']:.1f}%</b>",
+        f"Net result: <b>{metrics['net_r']:+.2f}R</b>",
+        (
+            "Profit factor: "
+            f"<b>{format_profit_factor(metrics['profit_factor'])}</b>"
+        ),
+    ]
+
+    return lines
+
+
+def build_telegram_report(
+    trades,
+    overall,
+    per_asset,
+    histories,
+    json_path,
+    csv_path,
+):
+    generated = datetime.now(
+        timezone.utc
+    ).strftime("%d %b %Y, %H:%M UTC")
+
+    lines = [
+        "📊 <b>JAY CRYPTO TREND</b>",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "📈 <b>HISTORICAL BACKTEST RESULTS</b>",
+        "",
+        f"🗓️ Completed: {generated}",
+        "💱 Markets: BTC/USD and ETH/USD",
+        "🧭 Strategy: Daily + 4H + 1H trend confirmation",
+        "",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🏆 <b>OVERALL PERFORMANCE</b>",
+        "",
+        f"🔢 Total trades: <b>{overall['total_trades']}</b>",
+        f"🟢 Winning trades: <b>{overall['winning_trades']}</b>",
+        f"🔴 Losing trades: <b>{overall['losing_trades']}</b>",
+        f"⚪ Breakeven trades: <b>{overall['breakeven_trades']}</b>",
+        f"🎯 Win rate: <b>{overall['win_rate']:.2f}%</b>",
+        f"⚖️ Profit factor: <b>{format_profit_factor(overall['profit_factor'])}</b>",
+        "",
+        f"📈 Net result: <b>{overall['net_r']:+.2f}R</b>",
+        f"📊 Average result per trade: <b>{overall['average_r']:+.3f}R</b>",
+        f"📉 Maximum drawdown: <b>{overall['max_drawdown_percent']:.2f}%</b>",
+        "",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "💰 <b>ACCOUNT SIMULATION</b>",
+        "",
+        f"Starting balance: <b>{money(overall['initial_balance'])}</b>",
+        f"Ending balance: <b>{money(overall['final_balance'])}</b>",
+        f"Net return: <b>{overall['net_return_percent']:+.2f}%</b>",
+        f"Risk per trade: <b>{RISK_PER_TRADE * 100:.1f}%</b>",
+        "",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🪙 <b>ASSET BREAKDOWN</b>",
+        "",
+    ]
+
+    for symbol in ASSETS:
+        lines.extend(
+            asset_report_lines(
+                symbol,
+                per_asset[symbol],
+            )
+        )
+        lines.append("")
+
+    lines.extend([
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🧠 <b>HOW TO READ THESE RESULTS</b>",
+        "",
+        "• <b>Win rate:</b> The percentage of trades that finished with a profit.",
+        "• <b>Profit factor:</b> Gross winning results divided by gross losing results. Above 1 means the tested trades made more than they lost.",
+        "• <b>R:</b> A way to measure profit or loss against the original stop-loss risk. +2R means a result equal to twice the initial risk.",
+        "• <b>Drawdown:</b> The largest fall from a previous account peak in this simulated account.",
+        "",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "⚙️ <b>TEST SETTINGS</b>",
+        "",
+        "• Stop loss: 1.5 ATR",
+        "• Take profit: 1R / 2R / 3R",
+        "• Profit allocation: 40% / 30% / 30%",
+        f"• Trading fee: {FEE_RATE * 100:.3f}% per side",
+        f"• Slippage assumption: {SLIPPAGE_RATE * 100:.3f}% per side",
+        f"• Maximum holding time: {MAX_HOLD_HOURS} hours",
+        "• Maximum one new trade per hourly cycle",
+        "• One open trade per asset",
+        "• BTC/ETH rotation with fallback",
+        "",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "📚 <b>HISTORICAL DATA USED</b>",
+        "",
+    ])
+
+    for symbol, frames in histories.items():
+        lines.append(f"<b>{html.escape(symbol)}</b>")
+
+        for interval in ("1d", "4h", "1h"):
+            bars = frames[interval]
+
+            first = bars[0]["datetime"].strftime("%d %b %Y")
+            last = bars[-1]["datetime"].strftime("%d %b %Y")
+
+            lines.append(
+                f"  {interval}: {len(bars)} candles "
+                f"({first} – {last})"
+            )
+
+        lines.append("")
+
+    lines.extend([
+        "━━━━━━━━━━━━━━━━━━━━",
+        "📁 <b>REPORT FILES</b>",
+        "",
+        f"JSON: <code>{html.escape(str(json_path))}</code>",
+        f"CSV: <code>{html.escape(str(csv_path))}</code>",
+        "",
+        "⚠️ <b>IMPORTANT</b>",
+        "These are historical simulation results, not guaranteed future performance. Fees, slippage, data quality and market conditions can affect real trading.",
+        "",
+        "This backtest does not place live trades or change your live trading records.",
+        "",
+        "— <b>JAY CRYPTO TREND</b>",
+    ])
+
+    return "\n".join(lines)
+
+
+# ============================================================
+# CONSOLE SUMMARY
+# ============================================================
+
 def print_metrics(title, metrics):
     print()
     print("=" * 58)
     print(title)
     print("=" * 58)
 
-    print(
-        f"Total trades:          "
-        f"{metrics['total_trades']}"
-    )
+    print(f"Total trades:          {metrics['total_trades']}")
+    print(f"Winning trades:        {metrics['winning_trades']}")
+    print(f"Losing trades:         {metrics['losing_trades']}")
+    print(f"Breakeven trades:      {metrics['breakeven_trades']}")
+    print(f"Win rate:              {metrics['win_rate']:.2f}%")
 
     print(
-        f"Winning trades:        "
-        f"{metrics['winning_trades']}"
+        f"Profit factor:         "
+        f"{format_profit_factor(metrics['profit_factor'])}"
     )
 
-    print(
-        f"Losing trades:         "
-        f"{metrics['losing_trades']}"
-    )
-
-    print(
-        f"Breakeven trades:      "
-        f"{metrics['breakeven_trades']}"
-    )
-
-    print(
-        f"Win rate:              "
-        f"{metrics['win_rate']:.2f}%"
-    )
-
-    pf = metrics["profit_factor"]
-
-    if pf is None:
-        pf_text = "No losing trades"
-    else:
-        pf_text = f"{pf:.2f}"
-
-    print(
-        f"Profit factor:         {pf_text}"
-    )
-
-    print(
-        f"Net result:            "
-        f"{metrics['net_r']:+.2f}R"
-    )
-
-    print(
-        f"Average result:        "
-        f"{metrics['average_r']:+.3f}R"
-    )
-
+    print(f"Net result:            {metrics['net_r']:+.2f}R")
+    print(f"Average result:        {metrics['average_r']:+.3f}R")
     print(
         f"Maximum drawdown:      "
         f"{metrics['max_drawdown_percent']:.2f}%"
@@ -1623,12 +1783,12 @@ def print_metrics(title, metrics):
 
     print(
         f"Initial balance:       "
-        f"${metrics['initial_balance']:,.2f}"
+        f"{money(metrics['initial_balance'])}"
     )
 
     print(
         f"Final balance:         "
-        f"${metrics['final_balance']:,.2f}"
+        f"{money(metrics['final_balance'])}"
     )
 
     print(
@@ -1643,19 +1803,21 @@ def print_metrics(title, metrics):
 
 def main():
     parser = argparse.ArgumentParser(
-        description=(
-            "JAY CRYPTO TREND historical backtester"
-        )
+        description="JAY CRYPTO TREND historical backtester"
     )
 
     parser.add_argument(
         "--limit",
         type=int,
         default=1000,
-        help=(
-            "Maximum historical candles requested "
-            "per asset and timeframe."
-        ),
+        help="Maximum historical candles requested per asset and timeframe.",
+    )
+
+    parser.add_argument(
+        "--telegram-chat-id",
+        type=str,
+        default=None,
+        help="Optional Telegram private chat ID for receiving the report.",
     )
 
     args = parser.parse_args()
@@ -1671,33 +1833,13 @@ def main():
     print(f"{BRAND} — HISTORICAL BACKTEST")
     print("=" * 58)
 
-    print(
-        "Strategy: Daily / 4H / 1H trend confirmation"
-    )
-
-    print(
-        f"Requested candle limit: {args.limit}"
-    )
-
-    print(
-        f"Assets: {', '.join(ASSETS)}"
-    )
-
-    print(
-        f"Initial balance: ${INITIAL_BALANCE:,.2f}"
-    )
-
-    print(
-        f"Risk per trade: {RISK_PER_TRADE * 100:.2f}%"
-    )
-
-    print(
-        f"Fee per side: {FEE_RATE * 100:.3f}%"
-    )
-
-    print(
-        f"Slippage per side: {SLIPPAGE_RATE * 100:.3f}%"
-    )
+    print("Strategy: Daily / 4H / 1H trend confirmation")
+    print(f"Requested candle limit: {args.limit}")
+    print(f"Assets: {', '.join(ASSETS)}")
+    print(f"Initial balance: {money(INITIAL_BALANCE)}")
+    print(f"Risk per trade: {RISK_PER_TRADE * 100:.2f}%")
+    print(f"Fee per side: {FEE_RATE * 100:.3f}%")
+    print(f"Slippage per side: {SLIPPAGE_RATE * 100:.3f}%")
 
     try:
         all_trades, histories = run_portfolio_backtest(
@@ -1715,9 +1857,7 @@ def main():
         sys.exit(1)
 
     overall = calculate_metrics(all_trades)
-
     per_asset = asset_metrics(all_trades)
-
     monthly = monthly_metrics(all_trades)
 
     print_metrics(
@@ -1730,6 +1870,9 @@ def main():
             f"{symbol} PERFORMANCE",
             metrics,
         )
+
+    # Save reports before attempting Telegram delivery.
+    # A Telegram outage will not destroy the local results.
 
     try:
         json_path, csv_path = save_results(
@@ -1753,26 +1896,47 @@ def main():
     print(f"JSON: {json_path}")
     print(f"CSV:  {csv_path}")
 
-    print()
-
     if not all_trades:
-        print(
-            "No qualifying historical trades were found."
-        )
+        print()
+        print("No qualifying historical trades were found.")
+
     else:
+        print()
         print(
             f"Completed historical trades: {len(all_trades)}"
         )
 
+    # Build a readable Telegram report.
+
+    telegram_report = build_telegram_report(
+        all_trades,
+        overall,
+        per_asset,
+        histories,
+        json_path,
+        csv_path,
+    )
+
+    # Deliver the report to the private admin chat.
+
+    send_telegram_report(
+        telegram_report,
+        args,
+    )
+
     print()
+    print("=" * 58)
+    print("BACKTEST COMPLETED")
+    print("=" * 58)
+
     print(
-        "IMPORTANT: Historical performance does not "
-        "guarantee future results."
+        "Historical performance does not guarantee "
+        "future results."
     )
 
     print(
-        "Use these results to evaluate the strategy. "
-        "This file does not generate live trading signals."
+        "This file evaluates the strategy. "
+        "It does not place live trades."
     )
 
 
