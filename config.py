@@ -1,17 +1,26 @@
 
 """
 JAY CRYPTO TREND
-Central configuration
+Central production configuration.
 
-All credentials are loaded from environment variables.
-Never place actual API keys in this file.
+Scheduling:
+External cron triggers GitHub Actions.
+
+Trading:
+Daily trend + 4H trend + 1H execution.
+
+Rotation:
+BTC / ETH intelligent alternating priority.
+
+Trade limits:
+Unlimited concurrent open positions.
+One newly published signal per hourly cycle.
 """
 
 import os
 
 
 def env_value(*names, default=""):
-    """Return the first non-empty environment variable."""
     for name in names:
         value = os.getenv(name, "").strip()
         if value:
@@ -57,9 +66,7 @@ CRYPTO_CHANNEL_ID = env_value(
     "CHAT_ID"
 )
 
-ADMIN_CHAT_ID = env_value(
-    "ADMIN_CHAT_ID"
-)
+ADMIN_CHAT_ID = env_value("ADMIN_CHAT_ID")
 
 SIGNAL_CHAT_ID = CRYPTO_CHANNEL_ID
 
@@ -89,9 +96,7 @@ TWELVEDATA_API_KEY = (
     if TWELVEDATA_API_KEYS else ""
 )
 
-CRYPTOPANIC_TOKEN = env_value(
-    "CRYPTOPANIC_TOKEN"
-)
+CRYPTOPANIC_TOKEN = env_value("CRYPTOPANIC_TOKEN")
 
 HTTP_TIMEOUT = env_int("HTTP_TIMEOUT", 12)
 HTTP_RETRIES = env_int("HTTP_RETRIES", 3)
@@ -116,7 +121,7 @@ ASSETS = {
 
 
 # ============================================================
-# STRATEGY TIMEFRAMES
+# TIMEFRAMES
 # ============================================================
 
 DAILY_TIMEFRAME = "1day"
@@ -129,7 +134,7 @@ HOURLY_CANDLES_REQUIRED = 260
 
 
 # ============================================================
-# DAILY TREND CONFIGURATION
+# DAILY TREND
 # ============================================================
 
 DAILY_EMA_FAST = 50
@@ -137,7 +142,7 @@ DAILY_EMA_SLOW = 200
 
 
 # ============================================================
-# FOUR-HOUR TREND CONFIGURATION
+# FOUR-HOUR TREND
 # ============================================================
 
 FOUR_HOUR_EMA_FAST = 50
@@ -145,7 +150,7 @@ FOUR_HOUR_EMA_SLOW = 200
 
 
 # ============================================================
-# ONE-HOUR ENTRY CONFIGURATION
+# ONE-HOUR ENTRY
 # ============================================================
 
 ENTRY_EMA_FAST = 20
@@ -162,7 +167,7 @@ RSI_SELL_MAXIMUM = 50.0
 
 
 # ============================================================
-# RISK AND TARGET CONFIGURATION
+# RISK MANAGEMENT
 # ============================================================
 
 STOP_ATR_MULTIPLE = 1.5
@@ -181,11 +186,19 @@ TAKE_PROFIT_WEIGHTS = (
 
 MAX_HOLD_HOURS = 72
 
-MAX_OPEN_TRADES = 2
+# Unlimited concurrent open positions.
+# None means no fixed maximum.
 
-MAX_SIGNALS_PER_HOUR = 1
+MAX_OPEN_TRADES = None
+
+# Prevent duplicate simultaneous positions
+# on the same asset.
 
 ONE_OPEN_TRADE_PER_ASSET = True
+
+# One newly published signal per hourly cycle.
+
+MAX_SIGNALS_PER_HOUR = 1
 
 
 # ============================================================
@@ -198,10 +211,6 @@ ROTATION_ASSETS = (
     "BTC/USD",
     "ETH/USD",
 )
-
-# Rotation priority alternates after successful publications.
-# If the preferred asset is invalid, the other valid asset
-# may be selected. Only one signal is published per hour.
 
 ROTATION_FALLBACK_ENABLED = True
 
@@ -223,9 +232,7 @@ MAX_ENTRY_GAP_ATR = 1.5
 # ============================================================
 
 MAX_HOURLY_DATA_AGE_MINUTES = 90
-
 MAX_FOUR_HOUR_DATA_AGE_HOURS = 8
-
 MAX_DAILY_DATA_AGE_HOURS = 28
 
 
@@ -238,13 +245,6 @@ NEWS_ENABLED = True
 NEWS_LOOKBACK_HOURS = 4
 
 NEWS_FAILURE_POLICY = "WARN"
-
-# WARN:
-# Continue strategy evaluation but notify the administrator
-# that news verification was unavailable.
-#
-# BLOCK:
-# Prevent new signals if the news provider is unavailable.
 
 
 # ============================================================
@@ -268,13 +268,9 @@ if CRYPTO_MODE not in ("live", "shadow"):
 
 STATE_DIRECTORY = "data"
 
-LIVE_STATE_FILE = (
-    "data/crypto_hourly_state_live.json"
-)
+LIVE_STATE_FILE = "data/crypto_hourly_state_live.json"
 
-SHADOW_STATE_FILE = (
-    "data/crypto_hourly_state_shadow.json"
-)
+SHADOW_STATE_FILE = "data/crypto_hourly_state_shadow.json"
 
 STATE_FILE = (
     SHADOW_STATE_FILE
