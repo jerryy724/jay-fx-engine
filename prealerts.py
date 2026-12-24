@@ -1,33 +1,93 @@
-"""Short rotating pre-alert copy for JAY CRYPTO TREND."""
+
+"""
+JAY CRYPTO TREND
+Premium Telegram pre-alert message system.
+"""
+
+from datetime import datetime, timezone
+from html import escape
+
+
+BRAND = "JAY CRYPTO TREND"
 
 PREALERT_TEMPLATES = [
-    "⚡ <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🚀 {pair} setup is ready for final review. Official signal in 5 minutes.",
-    "🎯 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n👀 A fresh {pair} opportunity is forming. Watch for the confirmed signal in 5 minutes.",
-    "🔥 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n📊 {pair} is on our radar. Final confirmation is due in 5 minutes.",
-    "🟡 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n⏳ The next {pair} setup is being checked. Signal update in 5 minutes, if confirmed.",
-    "🚨 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n💹 {pair} has entered our watchlist. Stay alert for the final trade decision.",
-    "👑 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n⚡ {pair} setup is approaching its confirmation window. Official update in 5 minutes.",
-    "📡 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🔎 We are reviewing a {pair} trend opportunity. Confirmation follows in 5 minutes.",
-    "💎 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🚦 {pair} is lined up for a final check. Watch this channel for the signal.",
-    "🧭 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n📈 A potential {pair} trend setup is under review. Final decision in 5 minutes.",
-    "⚙️ <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🔔 {pair} has triggered our setup watch. The confirmed plan is coming shortly.",
-    "🌐 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🚀 {pair} is being checked for a trend continuation. Stay tuned for confirmation.",
-    "🏁 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🎯 Our next {pair} decision is due in 5 minutes. Trade only after confirmation.",
-    "🔔 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n📊 {pair} is on the signal desk. Final confirmation is coming shortly.",
-    "🛡️ <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n⏱️ {pair} setup review is underway. We will publish only if conditions remain valid.",
-    "✨ <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n💹 A possible {pair} opportunity is developing. Watch for the final update.",
-    "📍 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n⚡ {pair} is approaching its scheduled review. Signal decision in 5 minutes.",
-    "🚀 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🧭 Trend conditions on {pair} are being checked. Stay ready for confirmation.",
-    "💠 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🎯 {pair} has caught our attention. The final trade check follows shortly.",
-    "📈 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n⏳ A {pair} setup is in review. No entry until the official signal is posted.",
-    "⚡ <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🔎 Our system is validating a {pair} opportunity. Watch for the decision in 5 minutes.",
-    "👀 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n💎 {pair} is on watch. The confirmed signal, if valid, follows in 5 minutes.",
-    "🟢 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n📡 {pair} is undergoing its final trend check. Stay tuned.",
-    "🔴 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n📡 {pair} is undergoing its final trend check. Stay tuned.",
-    "🏆 <b>JAY CRYPTO TREND | PRE-ALERT</b>\n\n🚦 Next up: {pair}. Final confirmation is expected in 5 minutes.",
+    "📈 Market momentum is building. We're watching for a possible continuation.",
+    "🔥 A potential trend opportunity is developing. Confirmation is next.",
+    "🎯 Price action is approaching an area of interest. Stay alert.",
+    "⚡ Momentum is attracting attention. The system is checking for a valid setup.",
+    "🧭 The market is showing directional potential. Trend alignment is being assessed.",
+    "👀 A developing move is under observation. No entry is confirmed yet.",
+    "🚀 Trend conditions are being monitored for a possible continuation trade.",
+    "📊 Market structure is under review. Waiting for the final validation.",
+    "💹 A possible opportunity is taking shape. Risk conditions are being checked.",
+    "⏳ The market is approaching a decision point. Confirmation is still required.",
+    "🔍 Scanning price action for a quality trend-following entry.",
+    "⚙️ Momentum and timeframe alignment are being evaluated.",
+    "📡 Market activity has triggered a closer review. Stand by.",
+    "🎯 A potential setup is on the radar. Final checks are underway.",
+    "📈 The current trend is being assessed for a suitable entry opportunity.",
+    "🔥 Price movement is gaining attention. Waiting for confirmation.",
+    "🛡️ Trend direction and risk conditions are being checked before publication.",
+    "⚡ A possible continuation setup is under review. Stay tuned.",
+    "🧠 The system is evaluating market structure and momentum.",
+    "🌐 Market conditions are being monitored for a valid trend trade.",
+    "📍 An area of interest has been identified. Entry confirmation is pending.",
+    "🔔 A potential market setup is developing. Watch for the confirmation update.",
+    "📊 Higher-timeframe direction and lower-timeframe momentum are under review.",
+    "🚨 Market activity detected. The system is checking whether a valid setup exists.",
 ]
 
+
+def _normalise_pair(pair: str) -> str:
+    value = str(pair or "").strip().upper()
+
+    if value.endswith("USDT"):
+        return f"{value[:-4]}/USDT"
+
+    if "/" not in value and value.endswith("USD"):
+        return f"{value[:-3]}/USD"
+
+    return value or "CRYPTO MARKET"
+
+
 def get_prealert_message(pair: str, hour: int) -> str:
-    """Select a repeatable but rotating template for each UTC hour."""
-    template = PREALERT_TEMPLATES[hour % len(PREALERT_TEMPLATES)]
-    return template.format(pair=pair)
+    """
+    Build a visually styled pre-alert.
+    This is an observation notice, not a confirmed trade signal.
+    """
+    try:
+        hour_index = int(hour)
+    except (TypeError, ValueError):
+        hour_index = datetime.now(timezone.utc).hour
+
+    template = PREALERT_TEMPLATES[hour_index % len(PREALERT_TEMPLATES)]
+    safe_pair = escape(_normalise_pair(pair))
+
+    return (
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        f"⚡ <b>{BRAND}</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
+        "🟡 <b>MARKET PRE-ALERT</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"💎 <b>ASSET:</b> {safe_pair}\n"
+        "📌 <b>STRATEGY:</b> TREND TRADE\n"
+        "🔎 <b>STATUS:</b> SETUP UNDER REVIEW\n\n"
+        f"{escape(template)}\n\n"
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        "⏳ <b>WHAT HAPPENS NEXT?</b>\n\n"
+        "The system is checking trend direction, momentum, "
+        "entry conditions and risk alignment.\n\n"
+        "✅ A confirmed setup may produce a BUY or SELL signal.\n"
+        "❌ If the conditions fail, no signal will be published.\n\n"
+        "⚠️ <i>This is a pre-alert, not an entry instruction. "
+        "Wait for the official confirmation.</i>\n"
+        "━━━━━━━━━━━━━━━━━━━━"
+    )
+
+
+def format_prealert_message(pair: str, hour: int = None) -> str:
+    """Convenience wrapper for callers without an hour value."""
+    if hour is None:
+        hour = datetime.now(timezone.utc).hour
+
+    return get_prealert_message(pair, hour)
