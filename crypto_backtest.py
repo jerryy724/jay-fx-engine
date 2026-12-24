@@ -1,496 +1,1779 @@
+
 """
-JAY CRYPTO + SILVER - Backtest
+JAY CRYPTO TREND — HISTORICAL BACKTESTER
 
-Question: does the Gold-style engine have an edge on Bitcoin, Ethereum and
-Silver (XAG/USD), after realistic trading costs?
+Strategy:
+    Daily: EMA 50 / EMA 200 directional bias
+    4H: EMA 50 / EMA 200 trend confirmation
+    1H: EMA 20 / EMA 50 + RSI + ADX + DI + MACD
 
-It downloads about 2 years of hourly candles plus 4H candles, replays three
-entry methods and two exit ladders, under realistic risk caps:
-- Entries: old-style hourly rotation (always trades), v2 strict, v2 with
-  pullbacks + ADX floor 10 (the setting that worked on Gold).
-- Exits: v2 ladder (1R/2R/3R, close 40/30/30, stop to entry after TP1,
-  72 hour stop) and the old FX ladder (1.0/2.0/3.2/4.5 ATR, trailing stop).
-- Caps: one trade per asset, 3 in total, and BTC + ETH on the same side
-  counted together (tested with a cap of 1 and of 2).
-- Costs: a percentage of price per trade (assumptions below, edit them).
+Execution:
+    Signal evaluated after a completed 1H candle.
+    Entry at the next 1H candle open.
+    Stop loss: 1.5 ATR.
+    Targets: 1R, 2R, 3R.
+    Allocation: 40%, 30%, 30%.
 
-Judged on the first 60% (practice) and must hold on the last 40% (unseen).
-Pass bar: practice > 0, unseen >= +0.05R, 150+ unseen trades, daily z >= 2.0.
+Safety:
+    - No look-ahead candle access.
+    - Conservative stop-first handling for ambiguous candles.
+    - One open trade per asset.
+    - No global open-trade limit.
+    - Maximum one new signal per hourly cycle.
+    - BTC/ETH rotation with fallback.
+    - Fees and slippage included.
+    - Does not modify live trade state or history.
 
-Needs fx_backtest.py (the single-file version) in the same folder.
+Run:
+    python backtest.py
+
+Optional:
+    python backtest.py --limit 1000
 """
 
-import bisect
-import io
-from collections import defaultdict
-from contextlib import redirect_stdout
-from datetime import timedelta
+import argparse
+import csv
+import json
+import math
+import sys
 
-import fx_backtest as fb
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
-# We only borrow the tools inside fx_backtest.py, not its main().
-fb._RAN["main"] = True
+import data_client
 
-ASSETS = ["BTC/USD", "ETH/USD", "XAG/USD"]
 
-# Round-trip cost per trade as a share of price (spread + fees + slippage).
-# ASSUMPTIONS: edit them to match your broker or exchange.
-COST_PCT = {
-    "BTC/USD": 0.0005,   # 0.05%
-    "ETH/USD": 0.0007,   # 0.07%
-    "XAG/USD": 0.0008,   # 0.08%
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+BRAND = "JAY CRYPTO TREND"
+
+ASSETS = ("BTC/USD", "ETH/USD")
+
+ASSET_ORDER = ("BTC/USD", "ETH/USD")
+
+DATA_DIR = Path("backtest_results")
+
+TIMEFRAMES = {
+    "1h": 1,
+    "4h": 4,
+    "1d": 24,
 }
 
-GROUP = {"BTC/USD": "CRYPTO", "ETH/USD": "CRYPTO", "XAG/USD": "METAL"}
+DAILY_FAST = 50
+DAILY_SLOW = 200
 
-MAX_OPEN_PER_ASSET = 1
-MAX_OPEN_TOTAL = 3
-CRYPTO_SIDE_CAPS = (1, 2)
+FOUR_HOUR_FAST = 50
+FOUR_HOUR_SLOW = 200
 
-MIN_Z = 2.0
+HOURLY_FAST = 20
+HOURLY_SLOW = 50
 
-ENTRIES = [
-    ("OLD-style rotation (one asset per hour, always trades)", "LEGACY", None),
-    ("v2 entries, strict", "V2", fb.PARAMS_STRICT),
-    ("v2 entries, pullbacks + ADX 10", "V2", fb.PARAMS_BE),
-]
+RSI_PERIOD = 14
+ATR_PERIOD = 14
+ADX_PERIOD = 14
 
-LADDERS = [fb.LADDER_V2, fb.LADDER_OLD]
+ADX_MIN = 14.0
 
-RULE = fb.RULE
-PAGES_1H = 3
-PAGES_4H = 1
+RSI_BUY_MIN = 52.0
+RSI_SELL_MAX = 48.0
+
+RSI_OVERBOUGHT = 78.0
+RSI_OVERSOLD = 22.0
+
+SL_ATR = 1.5
+
+TP_R_MULTIPLES = (1.0, 2.0, 3.0)
+TP_WEIGHTS = (0.40, 0.30, 0.30)
+
+MAX_HOLD_HOURS = 120
+LIVE_GAP_ATR_MAX = 2.0
+
+FEE_RATE = 0.0006
+SLIPPAGE_RATE = 0.0002
+
+RISK_PER_TRADE = 0.01
+INITIAL_BALANCE = 10_000.0
 
 
 # ============================================================
-# 1. FIND SIGNALS FOR ONE ASSET
+# GENERAL HELPERS
 # ============================================================
 
-def scan_asset(asset, bars_1h, bars_4h, common_start):
-    starts_1h = [fb.parse_bar_time(b["datetime"]) for b in bars_1h]
-    starts_4h = [fb.parse_bar_time(b["datetime"]) for b in bars_4h]
+def utc_datetime(value):
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
 
-    out = {entry[0]: [] for entry in ENTRIES}
+        return value.astimezone(timezone.utc)
 
-    for i in range(230, len(bars_1h)):
-        now = starts_1h[i] + timedelta(hours=1)
+    if isinstance(value, (int, float)):
+        if value > 10_000_000_000:
+            value = value / 1000
 
-        if now < common_start:
-            continue
+        return datetime.fromtimestamp(
+            value,
+            tz=timezone.utc,
+        )
 
-        if (starts_1h[i] - starts_1h[i - 1]).total_seconds() > 4 * 3600:
-            continue
+    text = str(value).strip()
 
-        cut4 = bisect.bisect_right(starts_4h, now - timedelta(hours=4))
+    # Support numeric timestamps supplied as strings.
+    try:
+        numeric = float(text)
 
-        if cut4 < 205:
-            continue
+        if numeric > 10_000_000_000:
+            numeric /= 1000
 
-        window_1h = bars_1h[i - 218:i + 1]
-        window_4h = bars_4h[cut4 - 219:cut4]
+        if numeric > 1_000_000_000:
+            return datetime.fromtimestamp(
+                numeric,
+                tz=timezone.utc,
+            )
+    except (ValueError, TypeError):
+        pass
 
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+
+    result = datetime.fromisoformat(text)
+
+    if result.tzinfo is None:
+        result = result.replace(tzinfo=timezone.utc)
+
+    return result.astimezone(timezone.utc)
+
+
+def bar_time(bar):
+    value = (
+        bar.get("datetime")
+        or bar.get("timestamp")
+        or bar.get("time")
+        or bar.get("date")
+    )
+
+    if value is None:
+        raise ValueError("Candle has no timestamp.")
+
+    return utc_datetime(value)
+
+
+def number(value):
+    result = float(value)
+
+    if not math.isfinite(result):
+        raise ValueError("Non-finite market data.")
+
+    return result
+
+
+def normalize_bars(raw, interval):
+    if not raw:
+        raise RuntimeError(
+            f"No historical {interval} candles returned."
+        )
+
+    result = []
+
+    for bar in raw:
         try:
-            with redirect_stdout(io.StringIO()):
-                feats = fb.features(window_1h, window_4h)
-        except Exception:
-            feats = None
+            candle = {
+                "datetime": bar_time(bar),
+                "open": number(bar["open"]),
+                "high": number(bar["high"]),
+                "low": number(bar["low"]),
+                "close": number(bar["close"]),
+                "volume": number(bar.get("volume", 0)),
+            }
 
-        for name, kind, params in ENTRIES:
-            if kind == "V2":
-                if feats is None:
-                    continue
-
-                signal, _ = fb.decide(asset, feats, params, now)
-
-            else:
-                if ASSETS[now.hour % len(ASSETS)] != asset:
-                    continue
-
-                signal = fb.legacy_signal(
-                    asset, bars_1h[max(0, i - 219):i + 1], now
+            if (
+                candle["high"] < candle["low"]
+                or candle["high"] < max(
+                    candle["open"],
+                    candle["close"],
                 )
+                or candle["low"] > min(
+                    candle["open"],
+                    candle["close"],
+                )
+            ):
+                continue
 
-            if signal:
-                signal["index"] = i
-                out[name].append(signal)
+            result.append(candle)
 
-    return out
+        except (ValueError, TypeError, KeyError):
+            continue
+
+    unique = {
+        candle["datetime"]: candle
+        for candle in result
+    }
+
+    result = sorted(
+        unique.values(),
+        key=lambda item: item["datetime"],
+    )
+
+    if len(result) < 10:
+        raise RuntimeError(
+            f"Insufficient valid {interval} candles."
+        )
+
+    return result
+
+
+def fetch_history(symbol, interval, limit):
+    print(
+        f"Downloading {symbol} {interval} "
+        f"history (up to {limit} candles)..."
+    )
+
+    raw = data_client.fetch_bars(
+        symbol,
+        interval=interval,
+        limit=limit,
+    )
+
+    bars = normalize_bars(raw, interval)
+
+    print(
+        f"Received {len(bars)} valid {interval} candles."
+    )
+
+    return bars
 
 
 # ============================================================
-# 2. SIMULATE ONE TRADE (cost = share of price)
+# INDICATORS
 # ============================================================
 
-def simulate(signal, profile, bars_1h, cost_multiple=1.0):
-    asset = signal["pair"]
+def ema_series(values, period):
+    output = [None] * len(values)
 
-    sign = 1 if signal["direction"] == "BUY" else -1
-    entry = signal["entry"]
-    atr_value = signal["atr"]
+    if len(values) < period:
+        return output
 
-    risk = profile["sl"] * atr_value
-    stop = entry - sign * risk
-    targets = [entry + sign * m * atr_value for m in profile["tps"]]
-    weights = profile["weights"]
+    multiplier = 2 / (period + 1)
 
-    hit = [False] * len(targets)
-    remaining = 1.0
-    realized = 0.0
+    current = sum(values[:period]) / period
 
-    i = signal["index"]
-    exit_index = None
+    output[period - 1] = current
 
-    for j in range(i + 1, len(bars_1h)):
-        high = bars_1h[j]["high"]
-        low = bars_1h[j]["low"]
+    for index in range(period, len(values)):
+        current = (
+            values[index] * multiplier
+            + current * (1 - multiplier)
+        )
 
-        stop_hit = low <= stop if sign == 1 else high >= stop
+        output[index] = current
 
-        if stop_hit:
-            realized += remaining * sign * (stop - entry)
-            remaining = 0.0
-            exit_index = j
-            break
+    return output
 
-        for k, target in enumerate(targets):
-            reached = high >= target if sign == 1 else low <= target
 
-            if not hit[k] and reached:
-                hit[k] = True
-                realized += weights[k] * sign * (target - entry)
-                remaining -= weights[k]
+def ema(values, period):
+    series = ema_series(values, period)
 
-        if remaining <= 1e-9:
-            exit_index = j
-            break
+    return series[-1] if series else None
 
-        if hit[0]:
-            if profile["trail"] == "BE":
-                stop = entry
-            else:
-                top = max(k for k, flag in enumerate(hit) if flag)
-                stop = entry if top == 0 else targets[top - 1]
 
-        if profile["max_hold"] and (j - i) >= profile["max_hold"]:
-            realized += remaining * sign * (bars_1h[j]["close"] - entry)
-            remaining = 0.0
-            exit_index = j
-            break
-
-    if exit_index is None:
+def rsi(values, period=14):
+    if len(values) < period + 1:
         return None
 
-    cost_price = entry * COST_PCT[asset] * cost_multiple
-    realized -= cost_price
+    gains = []
+    losses = []
+
+    for index in range(1, len(values)):
+        change = values[index] - values[index - 1]
+
+        gains.append(max(change, 0))
+        losses.append(max(-change, 0))
+
+    average_gain = sum(gains[:period]) / period
+    average_loss = sum(losses[:period]) / period
+
+    for index in range(period, len(gains)):
+        average_gain = (
+            average_gain * (period - 1)
+            + gains[index]
+        ) / period
+
+        average_loss = (
+            average_loss * (period - 1)
+            + losses[index]
+        ) / period
+
+    if average_loss == 0:
+        return 100.0
+
+    relative_strength = average_gain / average_loss
+
+    return 100 - (
+        100 / (1 + relative_strength)
+    )
+
+
+def true_range_values(bars):
+    ranges = []
+
+    for index in range(1, len(bars)):
+        current = bars[index]
+        previous = bars[index - 1]
+
+        ranges.append(
+            max(
+                current["high"] - current["low"],
+                abs(
+                    current["high"] - previous["close"]
+                ),
+                abs(
+                    current["low"] - previous["close"]
+                ),
+            )
+        )
+
+    return ranges
+
+
+def atr(bars, period=14):
+    if len(bars) < period + 1:
+        return None
+
+    ranges = true_range_values(bars)
+
+    value = sum(ranges[:period]) / period
+
+    for current in ranges[period:]:
+        value = (
+            value * (period - 1) + current
+        ) / period
+
+    return value
+
+
+def adx(bars, period=14):
+    if len(bars) < (period * 2 + 1):
+        return None
+
+    plus_dm = []
+    minus_dm = []
+    true_ranges = []
+
+    for index in range(1, len(bars)):
+        current = bars[index]
+        previous = bars[index - 1]
+
+        upward = (
+            current["high"] - previous["high"]
+        )
+
+        downward = (
+            previous["low"] - current["low"]
+        )
+
+        plus_dm.append(
+            upward
+            if upward > downward and upward > 0
+            else 0.0
+        )
+
+        minus_dm.append(
+            downward
+            if downward > upward and downward > 0
+            else 0.0
+        )
+
+        true_ranges.append(
+            max(
+                current["high"] - current["low"],
+                abs(
+                    current["high"] - previous["close"]
+                ),
+                abs(
+                    current["low"] - previous["close"]
+                ),
+            )
+        )
+
+    smooth_tr = sum(true_ranges[:period])
+    smooth_plus = sum(plus_dm[:period])
+    smooth_minus = sum(minus_dm[:period])
+
+    dx_values = []
+
+    for index in range(period, len(true_ranges)):
+        if index > period:
+            smooth_tr = (
+                smooth_tr
+                - smooth_tr / period
+                + true_ranges[index]
+            )
+
+            smooth_plus = (
+                smooth_plus
+                - smooth_plus / period
+                + plus_dm[index]
+            )
+
+            smooth_minus = (
+                smooth_minus
+                - smooth_minus / period
+                + minus_dm[index]
+            )
+
+        if smooth_tr <= 0:
+            continue
+
+        plus_di = 100 * smooth_plus / smooth_tr
+        minus_di = 100 * smooth_minus / smooth_tr
+
+        denominator = plus_di + minus_di
+
+        if denominator <= 0:
+            dx_values.append(0.0)
+        else:
+            dx_values.append(
+                100
+                * abs(plus_di - minus_di)
+                / denominator
+            )
+
+    if len(dx_values) < period:
+        return None
+
+    value = sum(dx_values[:period]) / period
+
+    for current in dx_values[period:]:
+        value = (
+            value * (period - 1) + current
+        ) / period
+
+    if smooth_tr <= 0:
+        return None
+
+    plus_di = 100 * smooth_plus / smooth_tr
+    minus_di = 100 * smooth_minus / smooth_tr
+
+    return value, plus_di, minus_di
+
+
+def macd_histogram(values):
+    if len(values) < 35:
+        return None
+
+    fast = ema_series(values, 12)
+    slow = ema_series(values, 26)
+
+    macd_values = []
+
+    for index in range(len(values)):
+        if fast[index] is None or slow[index] is None:
+            macd_values.append(None)
+        else:
+            macd_values.append(
+                fast[index] - slow[index]
+            )
+
+    valid = [
+        value
+        for value in macd_values
+        if value is not None
+    ]
+
+    signal_values = ema_series(valid, 9)
+
+    if not signal_values or signal_values[-1] is None:
+        return None
+
+    return valid[-1] - signal_values[-1]
+
+
+# ============================================================
+# MULTI-TIMEFRAME ALIGNMENT
+# ============================================================
+
+def completed_before(bars, decision_time, interval):
+    """
+    Only include candles whose closing time is at or
+    before the decision timestamp.
+    """
+
+    duration = TIMEFRAMES[interval]
+
+    return [
+        bar
+        for bar in bars
+        if (
+            bar["datetime"]
+            + timedelta(hours=duration)
+        ) <= decision_time
+    ]
+
+
+# ============================================================
+# STRATEGY ANALYSIS
+# ============================================================
+
+def analyse_setup(
+    daily_bars,
+    four_hour_bars,
+    hourly_bars,
+    decision_time,
+):
+    daily = completed_before(
+        daily_bars,
+        decision_time,
+        "1d",
+    )
+
+    four_hour = completed_before(
+        four_hour_bars,
+        decision_time,
+        "4h",
+    )
+
+    hourly = completed_before(
+        hourly_bars,
+        decision_time,
+        "1h",
+    )
+
+    if len(daily) < DAILY_SLOW:
+        return None
+
+    if len(four_hour) < FOUR_HOUR_SLOW:
+        return None
+
+    if len(hourly) < 80:
+        return None
+
+    daily_closes = [
+        bar["close"] for bar in daily
+    ]
+
+    four_hour_closes = [
+        bar["close"] for bar in four_hour
+    ]
+
+    hourly_closes = [
+        bar["close"] for bar in hourly
+    ]
+
+    # DAILY DIRECTIONAL BIAS
+
+    daily_fast = ema(
+        daily_closes,
+        DAILY_FAST,
+    )
+
+    daily_slow = ema(
+        daily_closes,
+        DAILY_SLOW,
+    )
+
+    last_daily = daily_closes[-1]
+
+    if daily_fast is None or daily_slow is None:
+        return None
+
+    if (
+        last_daily > daily_slow
+        and daily_fast > daily_slow
+    ):
+        direction = "BUY"
+
+    elif (
+        last_daily < daily_slow
+        and daily_fast < daily_slow
+    ):
+        direction = "SELL"
+
+    else:
+        return None
+
+    # FOUR-HOUR STRUCTURE
+
+    fast_4h = ema(
+        four_hour_closes,
+        FOUR_HOUR_FAST,
+    )
+
+    slow_4h = ema(
+        four_hour_closes,
+        FOUR_HOUR_SLOW,
+    )
+
+    if fast_4h is None or slow_4h is None:
+        return None
+
+    close_4h = four_hour_closes[-1]
+
+    if direction == "BUY":
+        aligned_4h = (
+            close_4h > slow_4h
+            and fast_4h > slow_4h
+        )
+    else:
+        aligned_4h = (
+            close_4h < slow_4h
+            and fast_4h < slow_4h
+        )
+
+    if not aligned_4h:
+        return None
+
+    # ONE-HOUR ENTRY STRUCTURE
+
+    fast_1h = ema(
+        hourly_closes,
+        HOURLY_FAST,
+    )
+
+    slow_1h = ema(
+        hourly_closes,
+        HOURLY_SLOW,
+    )
+
+    if fast_1h is None or slow_1h is None:
+        return None
+
+    close_1h = hourly_closes[-1]
+
+    rsi_value = rsi(
+        hourly_closes,
+        RSI_PERIOD,
+    )
+
+    atr_value = atr(
+        hourly,
+        ATR_PERIOD,
+    )
+
+    adx_result = adx(
+        hourly,
+        ADX_PERIOD,
+    )
+
+    macd_value = macd_histogram(
+        hourly_closes,
+    )
+
+    if (
+        rsi_value is None
+        or atr_value is None
+        or adx_result is None
+        or macd_value is None
+        or atr_value <= 0
+    ):
+        return None
+
+    adx_value, plus_di, minus_di = adx_result
+
+    if direction == "BUY":
+        structure = (
+            close_1h > fast_1h
+            and fast_1h > slow_1h
+        )
+
+        momentum = (
+            rsi_value >= RSI_BUY_MIN
+            and plus_di > minus_di
+            and macd_value > 0
+        )
+
+        if rsi_value >= RSI_OVERBOUGHT:
+            return None
+
+    else:
+        structure = (
+            close_1h < fast_1h
+            and fast_1h < slow_1h
+        )
+
+        momentum = (
+            rsi_value <= RSI_SELL_MAX
+            and minus_di > plus_di
+            and macd_value < 0
+        )
+
+        if rsi_value <= RSI_OVERSOLD:
+            return None
+
+    if not structure or not momentum:
+        return None
+
+    if adx_value < ADX_MIN:
+        return None
 
     return {
-        "pair": asset,
-        "direction": signal["direction"],
-        "entry_time": signal["time"],
-        "exit_time": fb.parse_bar_time(bars_1h[exit_index]["datetime"])
-        + timedelta(hours=1),
-        "r": realized / risk,
-        "risk": risk,
-        "cost_price": entry * COST_PCT[asset],
-        "hold": exit_index - i,
+        "direction": direction,
+        "atr": atr_value,
+        "adx": adx_value,
+        "rsi": rsi_value,
+        "last_closed_1h": hourly[-1]["datetime"],
     }
 
 
 # ============================================================
-# 3. PORTFOLIO RULES
+# EXECUTION SIMULATION
 # ============================================================
 
-def apply_caps(trades, crypto_side_cap):
-    kept = []
-    open_now = []
+def adverse_entry(price, direction):
+    if direction == "BUY":
+        return price * (1 + SLIPPAGE_RATE)
 
-    for trade in sorted(trades, key=lambda t: t["entry_time"]):
-        open_now = [o for o in open_now if o["exit_time"] > trade["entry_time"]]
+    return price * (1 - SLIPPAGE_RATE)
 
-        same_asset = sum(1 for o in open_now if o["pair"] == trade["pair"])
 
-        if same_asset >= MAX_OPEN_PER_ASSET:
+def adverse_exit(price, direction):
+    if direction == "BUY":
+        return price * (1 - SLIPPAGE_RATE)
+
+    return price * (1 + SLIPPAGE_RATE)
+
+
+def net_r_for_exit(
+    entry,
+    exit_price,
+    direction,
+    initial_risk,
+):
+    """
+    Calculate net R for a fraction of the original position.
+
+    Entry and exit fees are charged proportionally to
+    the fraction being closed.
+    """
+
+    sign = 1 if direction == "BUY" else -1
+
+    gross_r = (
+        sign * (exit_price - entry)
+        / initial_risk
+    )
+
+    fee_r = (
+        FEE_RATE
+        * (entry + exit_price)
+        / initial_risk
+    )
+
+    return gross_r - fee_r
+
+
+def create_trade(
+    symbol,
+    setup,
+    next_bar,
+    signal_time,
+):
+    direction = setup["direction"]
+
+    raw_entry = next_bar["open"]
+
+    entry = adverse_entry(
+        raw_entry,
+        direction,
+    )
+
+    risk_distance = SL_ATR * setup["atr"]
+
+    if risk_distance <= 0:
+        return None
+
+    sign = 1 if direction == "BUY" else -1
+
+    stop = entry - sign * risk_distance
+
+    targets = [
+        entry + (
+            sign * multiple * risk_distance
+        )
+        for multiple in TP_R_MULTIPLES
+    ]
+
+    return {
+        "symbol": symbol,
+        "direction": direction,
+        "signal_time": signal_time.isoformat(),
+        "entry_time": next_bar["datetime"].isoformat(),
+        "entry": entry,
+        "stop": stop,
+        "initial_risk": risk_distance,
+        "targets": targets,
+        "tp_hit": [False, False, False],
+        "remaining": 1.0,
+        "realized_r": 0.0,
+        "adx": setup["adx"],
+        "rsi": setup["rsi"],
+        "status": "OPEN",
+    }
+
+
+def close_position(
+    trade,
+    raw_exit,
+    exit_time,
+    reason,
+):
+    direction = trade["direction"]
+
+    exit_price = adverse_exit(
+        raw_exit,
+        direction,
+    )
+
+    remaining = trade["remaining"]
+
+    if remaining > 0:
+        trade["realized_r"] += (
+            remaining
+            * net_r_for_exit(
+                trade["entry"],
+                exit_price,
+                direction,
+                trade["initial_risk"],
+            )
+        )
+
+    trade["remaining"] = 0.0
+    trade["status"] = "CLOSED"
+    trade["exit_time"] = exit_time.isoformat()
+    trade["exit_price"] = exit_price
+    trade["exit_reason"] = reason
+
+    return trade
+
+
+def stop_execution_price(trade, candle):
+    """
+    If a candle opens beyond the stop, use its opening
+    price rather than pretending the stop filled at a
+    better price.
+    """
+
+    stop = trade["stop"]
+
+    if trade["direction"] == "BUY":
+        if candle["open"] < stop:
+            return candle["open"]
+
+    else:
+        if candle["open"] > stop:
+            return candle["open"]
+
+    return stop
+
+
+def process_trade_candle(trade, candle):
+    """
+    Conservative intrabar execution.
+
+    If a stop and target are both touched, the stop
+    is assumed to have occurred first.
+
+    Partial target profits are accounted for separately.
+    """
+
+    direction = trade["direction"]
+    stop = trade["stop"]
+
+    if direction == "BUY":
+        stop_hit = candle["low"] <= stop
+    else:
+        stop_hit = candle["high"] >= stop
+
+    targets_hit = []
+
+    for index, target in enumerate(trade["targets"]):
+        if trade["tp_hit"][index]:
             continue
 
-        if len(open_now) >= MAX_OPEN_TOTAL:
+        if direction == "BUY":
+            reached = candle["high"] >= target
+        else:
+            reached = candle["low"] <= target
+
+        targets_hit.append(
+            (index, target, reached)
+        )
+
+    any_target_hit = any(
+        item[2] for item in targets_hit
+    )
+
+    # STOP FIRST WHEN THE ORDER IS AMBIGUOUS.
+
+    if stop_hit and any_target_hit:
+        close_position(
+            trade,
+            stop_execution_price(trade, candle),
+            candle["datetime"] + timedelta(hours=1),
+            "STOP_FIRST_AMBIGUOUS_CANDLE",
+        )
+
+        return True
+
+    if stop_hit:
+        close_position(
+            trade,
+            stop_execution_price(trade, candle),
+            candle["datetime"] + timedelta(hours=1),
+            "STOP_LOSS",
+        )
+
+        return True
+
+    # PROCESS TARGETS IN ORDER.
+
+    for index, target, reached in targets_hit:
+        if not reached:
+            break
+
+        if trade["tp_hit"][index]:
             continue
 
-        if GROUP[trade["pair"]] == "CRYPTO":
-            same_side = sum(
-                1
-                for o in open_now
-                if GROUP[o["pair"]] == "CRYPTO"
-                and o["direction"] == trade["direction"]
+        trade["tp_hit"][index] = True
+
+        weight = TP_WEIGHTS[index]
+
+        trade["realized_r"] += (
+            weight
+            * net_r_for_exit(
+                trade["entry"],
+                target,
+                direction,
+                trade["initial_risk"],
+            )
+        )
+
+        trade["remaining"] = max(
+            0.0,
+            trade["remaining"] - weight,
+        )
+
+        # Move stop to breakeven after TP1 and TP2.
+        if index in (0, 1):
+            trade["stop"] = trade["entry"]
+
+        # TP3 closes the remaining position.
+        if index == 2:
+            trade["status"] = "CLOSED"
+            trade["exit_time"] = (
+                candle["datetime"]
+                + timedelta(hours=1)
+            ).isoformat()
+            trade["exit_price"] = target
+            trade["exit_reason"] = "TP3"
+            trade["remaining"] = 0.0
+
+            return True
+
+    if trade["remaining"] > 0:
+        # If breakeven was activated during this candle
+        # and price also returned to entry, conservatively
+        # close the remaining position at breakeven.
+        breakeven = trade["entry"]
+
+        if direction == "BUY":
+            breakeven_touched = (
+                candle["low"] <= breakeven
+            )
+        else:
+            breakeven_touched = (
+                candle["high"] >= breakeven
             )
 
-            if same_side >= crypto_side_cap:
+        if (
+            any(trade["tp_hit"])
+            and breakeven_touched
+        ):
+            close_position(
+                trade,
+                breakeven,
+                candle["datetime"] + timedelta(hours=1),
+                "BREAKEVEN_AFTER_PARTIAL_TP",
+            )
+
+            return True
+
+    return trade["status"] != "OPEN"
+
+
+# ============================================================
+# PERFORMANCE METRICS
+# ============================================================
+
+def calculate_metrics(trades):
+    results = [
+        float(trade["realized_r"])
+        for trade in trades
+    ]
+
+    wins = [
+        value for value in results
+        if value > 0
+    ]
+
+    losses = [
+        value for value in results
+        if value < 0
+    ]
+
+    gross_profit = sum(wins)
+    gross_loss = abs(sum(losses))
+
+    if gross_loss > 0:
+        profit_factor = gross_profit / gross_loss
+    elif gross_profit > 0:
+        profit_factor = None
+    else:
+        profit_factor = 0.0
+
+    equity = INITIAL_BALANCE
+    peak = equity
+    max_drawdown = 0.0
+
+    ordered = sorted(
+        trades,
+        key=lambda trade: trade.get(
+            "exit_time",
+            trade["entry_time"],
+        ),
+    )
+
+    for trade in ordered:
+        result = float(trade["realized_r"])
+
+        equity += (
+            equity
+            * RISK_PER_TRADE
+            * result
+        )
+
+        peak = max(peak, equity)
+
+        if peak > 0:
+            drawdown = (
+                (peak - equity) / peak
+            ) * 100
+
+            max_drawdown = max(
+                max_drawdown,
+                drawdown,
+            )
+
+    count = len(results)
+
+    return {
+        "total_trades": count,
+        "winning_trades": len(wins),
+        "losing_trades": len(losses),
+        "breakeven_trades": (
+            count - len(wins) - len(losses)
+        ),
+        "win_rate": (
+            len(wins) / count * 100
+            if count else 0.0
+        ),
+        "profit_factor": profit_factor,
+        "gross_profit_r": gross_profit,
+        "gross_loss_r": gross_loss,
+        "net_r": sum(results),
+        "average_r": (
+            sum(results) / count
+            if count else 0.0
+        ),
+        "max_drawdown_percent": max_drawdown,
+        "initial_balance": INITIAL_BALANCE,
+        "final_balance": equity,
+        "net_return_percent": (
+            (equity / INITIAL_BALANCE) - 1
+        ) * 100,
+    }
+
+
+def asset_metrics(trades):
+    return {
+        symbol: calculate_metrics(
+            [
+                trade for trade in trades
+                if trade["symbol"] == symbol
+            ]
+        )
+        for symbol in ASSETS
+    }
+
+
+def monthly_metrics(trades):
+    groups = {}
+
+    for trade in trades:
+        month = trade["entry_time"][:7]
+
+        groups.setdefault(month, []).append(
+            trade
+        )
+
+    return {
+        month: calculate_metrics(items)
+        for month, items in sorted(groups.items())
+    }
+
+
+# ============================================================
+# PORTFOLIO BACKTEST
+# ============================================================
+
+def run_portfolio_backtest(limit):
+    """
+    Runs BTC and ETH together.
+
+    This is important because the strategy allows only
+    one newly opened trade per hourly cycle globally.
+
+    Existing trades on either asset are managed
+    independently.
+    """
+
+    histories = {}
+
+    for symbol in ASSETS:
+        print()
+        print(f"LOADING {symbol}")
+
+        histories[symbol] = {
+            "1d": fetch_history(
+                symbol,
+                "1d",
+                limit,
+            ),
+            "4h": fetch_history(
+                symbol,
+                "4h",
+                limit,
+            ),
+            "1h": fetch_history(
+                symbol,
+                "1h",
+                limit,
+            ),
+        }
+
+    hourly_maps = {}
+    all_times = set()
+
+    for symbol in ASSETS:
+        hourly = histories[symbol]["1h"]
+
+        hourly_maps[symbol] = {
+            bar["datetime"]: index
+            for index, bar in enumerate(hourly)
+        }
+
+        all_times.update(
+            bar["datetime"]
+            for bar in hourly
+        )
+
+    timeline = sorted(all_times)
+
+    active_trades = {}
+    completed_trades = []
+
+    rotation_index = 0
+    last_signal_hour = None
+
+    print()
+    print("=" * 58)
+    print("STARTING COMBINED BTC / ETH BACKTEST")
+    print("=" * 58)
+
+    for candle_time in timeline:
+        decision_time = (
+            candle_time + timedelta(hours=1)
+        )
+
+        current_candles = {}
+        current_indices = {}
+
+        # ----------------------------------------------------
+        # 1. PROCESS EXISTING TRADES FIRST
+        # ----------------------------------------------------
+
+        for symbol in ASSETS:
+            index = hourly_maps[symbol].get(
+                candle_time
+            )
+
+            if index is None:
                 continue
 
-        kept.append(trade)
-        open_now.append(trade)
+            hourly = histories[symbol]["1h"]
 
-    return kept
+            candle = hourly[index]
 
+            current_candles[symbol] = candle
+            current_indices[symbol] = index
 
-def passes(result):
-    return bool(
-        result
-        and result["p"]["avg"] > 0
-        and result["u"]["avg"] >= fb.MIN_UNSEEN_R
-        and result["u"]["n"] >= fb.MIN_UNSEEN_TRADES
-        and result["z"] >= MIN_Z
-    )
+            trade = active_trades.get(symbol)
 
+            if trade is None:
+                continue
 
-def card(icon, name, result):
-    if not result:
-        return f"⚪ {fb.esc(name)}: too few trades"
-
-    return (
-        f"{icon} <b>{fb.esc(name)}</b>\n"
-        f"   📡 {result['per_day']:.1f}/day · "
-        f"🔵 {result['p']['avg']:+.2f}R ({result['p']['n']}) · "
-        f"🟣 {result['u']['avg']:+.2f}R ({result['u']['n']}) · "
-        f"z {result['z']:.1f} · dip {result['a']['dd']:.0f}R"
-    )
-
-
-# ============================================================
-# 4. RUN AND REPORT
-# ============================================================
-
-def run(data):
-    common_start = max(
-        fb.parse_bar_time(d["1h"][0]["datetime"]) for d in data.values()
-    ) + timedelta(days=15)
-
-    last = max(fb.parse_bar_time(d["1h"][-1]["datetime"]) for d in data.values())
-
-    split_time = common_start + (last - common_start) * fb.SPLIT_FRACTION
-    days = max(1.0, (last - common_start).days)
-
-    signals = {entry[0]: [] for entry in ENTRIES}
-
-    for asset, d in data.items():
-        found = scan_asset(asset, d["1h"], d["4h"], common_start)
-
-        for name, items in found.items():
-            signals[name].extend(items)
-
-    def build(entry_name, ladder, cost_multiple, side_cap):
-        trades = []
-
-        for signal in signals[entry_name]:
-            trade = simulate(
-                signal, ladder, data[signal["pair"]]["1h"], cost_multiple
+            # Do not process the candle containing the
+            # original entry as a candle after entry.
+            entry_time = utc_datetime(
+                trade["entry_time"]
             )
 
-            if trade:
-                trades.append(trade)
-
-        return apply_caps(trades, side_cap)
-
-    sections = []
-
-    counts = ", ".join(f"{a} {len(data[a]['1h']):,}" for a in data)
-    costs = ", ".join(
-        f"{a.split('/')[0]} {100 * COST_PCT[a]:.2f}%" for a in data
-    )
-
-    sections.append(
-        "🪙 <b>JAY CRYPTO + SILVER BACKTEST</b>  🔒 private\n"
-        f"{RULE}\n"
-        f"🗓 {common_start:%Y-%m-%d} → {last:%Y-%m-%d}\n"
-        f"🔵 Practice → {split_time:%Y-%m-%d} · 🟣 Unseen after\n"
-        f"🕯 Hourly candles: {counts}\n"
-        f"💵 Round-trip cost assumed: {costs}\n"
-        f"🔒 Caps: {MAX_OPEN_PER_ASSET} per asset · {MAX_OPEN_TOTAL} total · "
-        f"BTC+ETH same side tested at 1 and 2\n"
-        "✅ needs unseen +0.05R, 150+ unseen trades, daily z of 2.0+"
-    )
-
-    # ---- gross versus net -------------------------------------------------
-    rows = []
-
-    for entry_name, _, _ in ENTRIES:
-        net = fb.evaluate(build(entry_name, fb.LADDER_V2, 1.0, 2), split_time, days)
-        gross = fb.evaluate(build(entry_name, fb.LADDER_V2, 0.0, 2), split_time, days)
-
-        if net and gross:
-            rows.append(
-                f"<b>{fb.esc(entry_name)}</b>\n"
-                f"   Before costs: {gross['a']['avg']:+.3f}R per trade\n"
-                f"   After costs:  {net['a']['avg']:+.3f}R per trade"
+            candle_close_time = (
+                candle["datetime"]
+                + timedelta(hours=1)
             )
 
-    sections.append(
-        "📉 <b>1. HOW MUCH EDGE IS THERE BEFORE COSTS?</b>\n"
-        "v2 ladder, BTC+ETH cap 2.\n"
-        f"{RULE}\n" + "\n\n".join(rows)
-    )
+            if candle_close_time <= entry_time:
+                continue
 
-    # ---- every combination --------------------------------------------------
-    cards = []
-    winners = []
+            finished = process_trade_candle(
+                trade,
+                candle,
+            )
 
-    for entry_name, _, _ in ENTRIES:
-        for ladder in LADDERS:
-            for side_cap in CRYPTO_SIDE_CAPS:
-                trades = build(entry_name, ladder, 1.0, side_cap)
-                result = fb.evaluate(trades, split_time, days)
+            if finished:
+                completed_trades.append(trade)
+                del active_trades[symbol]
 
-                label = (
-                    f"{entry_name} | {ladder['name']} | "
-                    f"BTC+ETH same side cap {side_cap}"
+                print(
+                    f"CLOSED {symbol} "
+                    f"{trade['direction']} | "
+                    f"{trade['exit_reason']} | "
+                    f"{trade['realized_r']:+.2f}R"
                 )
 
-                ok = passes(result)
-
-                if ok:
-                    winners.append((label, result, trades))
-
-                cards.append(card("✅" if ok else "⚠️", label, result))
-
-    chunk = 6
-
-    for start in range(0, len(cards), chunk):
-        sections.append(
-            f"🏁 <b>2. EVERY COMBINATION ({start // chunk + 1} of "
-            f"{(len(cards) + chunk - 1) // chunk})</b>\n"
-            f"{RULE}\n" + "\n\n".join(cards[start:start + chunk])
-        )
-
-    # ---- verdict --------------------------------------------------------------
-    notes = []
-
-    if winners:
-        winners.sort(key=lambda w: w[1]["u"]["avg"], reverse=True)
-
-        notes.append("🏆 Combinations that passed, best unseen result first:")
-
-        for label, result, _ in winners[:5]:
-            notes.append(
-                f"• {fb.esc(label)}: {result['per_day']:.1f}/day, unseen "
-                f"{result['u']['avg']:+.2f}R, z {result['z']:.1f}"
-            )
-
-        label, result, trades = winners[0]
-
-        asset_rows = []
-        good = []
-
-        for asset in data:
-            subset = [t for t in trades if t["pair"] == asset]
-            practice = [t for t in subset if t["entry_time"] < split_time]
-            unseen = [t for t in subset if t["entry_time"] >= split_time]
-
-            p, u = fb.stats(practice), fb.stats(unseen)
-
-            if not p or not u:
-                asset_rows.append(f"⚪ {asset}: too few trades")
                 continue
 
-            ok = p["avg"] > 0 and u["avg"] > 0 and u["n"] >= 40
+            held_hours = (
+                decision_time - entry_time
+            ).total_seconds() / 3600
 
-            if ok:
-                good.append(asset)
+            if held_hours >= MAX_HOLD_HOURS:
+                close_position(
+                    trade,
+                    candle["close"],
+                    candle_close_time,
+                    "MAX_HOLD",
+                )
 
-            asset_rows.append(
-                f"{'✅' if ok else '⚠️'} <b>{asset}</b>: practice "
-                f"{p['avg']:+.2f}R ({p['n']}) · unseen {u['avg']:+.2f}R ({u['n']})"
-            )
+                completed_trades.append(trade)
+                del active_trades[symbol]
 
-        buys = [t for t in trades if t["direction"] == "BUY"]
-        sells = [t for t in trades if t["direction"] == "SELL"]
+                print(
+                    f"CLOSED {symbol} | "
+                    f"MAX HOLD | "
+                    f"{trade['realized_r']:+.2f}R"
+                )
 
-        side_rows = []
+        # ----------------------------------------------------
+        # 2. ENFORCE ONE SIGNAL PER HOURLY CYCLE
+        # ----------------------------------------------------
 
-        for name, subset in (("BUY", buys), ("SELL", sells)):
-            s = fb.stats(subset)
-
-            if s:
-                side_rows.append(f"{name}: {s['n']} trades, {s['avg']:+.2f}R each")
-
-        stress = " · ".join(
-            f"cost x{m}: "
-            f"{sum(t['r'] - (m - 1.0) * t['cost_price'] / t['risk'] for t in trades) / len(trades):+.2f}R"
-            for m in (1.0, 1.5, 2.0)
+        current_hour = decision_time.strftime(
+            "%Y-%m-%d-%H"
         )
 
-        sections.append(
-            "🏆 <b>3. BEST COMBINATION IN DETAIL</b>\n"
-            f"<b>{fb.esc(label)}</b>\n{RULE}\n"
-            + "\n".join(asset_rows)
-            + "\n\nBy side: " + " · ".join(side_rows)
-            + f"\n💵 Cost stress, average R: {stress}"
-        )
-
-        if good:
-            notes.append("✅ Assets that held up on their own: " + ", ".join(good))
-
-        weak = [a for a in data if a not in good]
-
-        if weak:
-            notes.append(
-                "⚠️ Assets that did not hold up alone (leave them out until "
-                "they pass): " + ", ".join(weak)
-            )
-
-        notes.append(
-            "⚠️ 12 combinations were tested, so one can look good by luck. "
-            "A winner runs privately for 2 weeks before it goes public."
-        )
-    else:
-        notes.append(
-            "🔴 Nothing passed. We do not rebuild the channel on this "
-            "evidence. Honest next options: slower timeframes, or a single "
-            "asset test."
-        )
-
-    sections.append("✅ <b>4. VERDICT</b>\n" + f"{RULE}\n" + "\n\n".join(notes))
-
-    return sections
-
-
-def main():
-    fb.notify(
-        "⏳ Crypto + Silver backtest started. Downloading BTC, ETH and XAG "
-        "candles. About 3 to 5 minutes."
-    )
-
-    data = {}
-    failed = []
-
-    for asset in ASSETS:
-        print(f"Downloading {asset}...")
-
-        bars_1h = fb.load_history(asset, "1h", PAGES_1H)
-        bars_4h = fb.load_history(asset, "4h", PAGES_4H)
-
-        if len(bars_1h) < 1000 or len(bars_4h) < 300:
-            failed.append(asset)
+        if current_hour == last_signal_hour:
             continue
 
-        data[asset] = {"1h": bars_1h, "4h": bars_4h}
+        # ----------------------------------------------------
+        # 3. FIND VALID SETUPS ON BOTH ASSETS
+        # ----------------------------------------------------
 
-    if failed:
-        fb.notify("⚠️ Could not load enough history for: " + ", ".join(failed))
+        candidates = []
 
-    if not data:
-        fb.notify("❌ Crypto backtest stopped: no asset returned history.")
-        raise RuntimeError("No asset returned enough history.")
+        for symbol in ASSETS:
+            if symbol in active_trades:
+                continue
 
-    sections = run(data)
+            index = current_indices.get(symbol)
 
-    plain = "\n\n".join(fb.strip_tags(section) for section in sections)
+            if index is None:
+                continue
 
-    print(plain)
+            hourly = histories[symbol]["1h"]
 
-    with open("crypto_backtest_report.txt", "w") as handle:
-        handle.write(plain)
+            # A following candle is required for entry.
+            if index + 1 >= len(hourly):
+                continue
 
-    for part in fb.pack_messages(sections):
-        fb.notify(part, html_mode=True)
+            candle = hourly[index]
+            next_bar = hourly[index + 1]
+
+            # Do not enter across a large data gap.
+            gap = (
+                next_bar["datetime"]
+                - candle["datetime"]
+            ).total_seconds() / 3600
+
+            if gap > 1.5 or gap <= 0:
+                continue
+
+            setup = analyse_setup(
+                histories[symbol]["1d"],
+                histories[symbol]["4h"],
+                hourly[:index + 1],
+                decision_time,
+            )
+
+            if setup is None:
+                continue
+
+            live_gap_atr = (
+                abs(
+                    next_bar["open"]
+                    - candle["close"]
+                )
+                / setup["atr"]
+            )
+
+            if live_gap_atr > LIVE_GAP_ATR_MAX:
+                continue
+
+            candidates.append({
+                "symbol": symbol,
+                "setup": setup,
+                "next_bar": next_bar,
+            })
+
+        if not candidates:
+            continue
+
+        # ----------------------------------------------------
+        # 4. APPLY ROTATION PREFERENCE
+        # ----------------------------------------------------
+
+        preferred_symbol = ASSET_ORDER[
+            rotation_index % len(ASSET_ORDER)
+        ]
+
+        candidates.sort(
+            key=lambda item: (
+                0 if item["symbol"] == preferred_symbol else 1,
+                -item["setup"]["adx"],
+            )
+        )
+
+        selected = candidates[0]
+
+        symbol = selected["symbol"]
+
+        trade = create_trade(
+            symbol,
+            selected["setup"],
+            selected["next_bar"],
+            decision_time,
+        )
+
+        if trade is None:
+            continue
+
+        # ----------------------------------------------------
+        # 5. REGISTER SUCCESSFUL SIMULATED ENTRY
+        # ----------------------------------------------------
+
+        active_trades[symbol] = trade
+
+        last_signal_hour = current_hour
+
+        # Rotation advances only after successful entry.
+        rotation_index = (
+            ASSET_ORDER.index(symbol) + 1
+        ) % len(ASSET_ORDER)
+
+        print(
+            f"OPENED {symbol} "
+            f"{trade['direction']} | "
+            f"Entry: {trade['entry']:.4f} | "
+            f"Stop: {trade['stop']:.4f} | "
+            f"Time: {trade['entry_time']}"
+        )
+
+    # --------------------------------------------------------
+    # 6. CLOSE POSITIONS STILL OPEN AT END OF DATA
+    # --------------------------------------------------------
+
+    for symbol, trade in list(active_trades.items()):
+        hourly = histories[symbol]["1h"]
+
+        last = hourly[-1]
+
+        close_position(
+            trade,
+            last["close"],
+            last["datetime"] + timedelta(hours=1),
+            "END_OF_DATA",
+        )
+
+        completed_trades.append(trade)
+
+        print(
+            f"CLOSED {symbol} | "
+            f"END OF DATA | "
+            f"{trade['realized_r']:+.2f}R"
+        )
+
+    completed_trades.sort(
+        key=lambda trade: trade["entry_time"]
+    )
+
+    return completed_trades, histories
+
+
+# ============================================================
+# REPORT GENERATION
+# ============================================================
+
+def save_results(
+    trades,
+    metrics,
+    per_asset,
+    monthly,
+    histories,
+):
+    DATA_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    timestamp = datetime.now(
+        timezone.utc
+    ).strftime("%Y%m%d_%H%M%S")
+
+    json_path = DATA_DIR / (
+        f"backtest_{timestamp}.json"
+    )
+
+    csv_path = DATA_DIR / (
+        f"backtest_trades_{timestamp}.csv"
+    )
+
+    history_summary = {}
+
+    for symbol, frames in histories.items():
+        history_summary[symbol] = {}
+
+        for interval, bars in frames.items():
+            history_summary[symbol][interval] = {
+                "candles": len(bars),
+                "first_candle": (
+                    bars[0]["datetime"].isoformat()
+                ),
+                "last_candle": (
+                    bars[-1]["datetime"].isoformat()
+                ),
+            }
+
+    report = {
+        "brand": BRAND,
+        "generated_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "strategy": {
+            "daily": "EMA 50 / EMA 200",
+            "4h": "EMA 50 / EMA 200",
+            "1h": (
+                "EMA 20 / EMA 50, RSI, ADX, DI, MACD"
+            ),
+            "stop_loss": "1.5 ATR",
+            "targets": ["1R", "2R", "3R"],
+            "target_weights": [0.40, 0.30, 0.30],
+            "maximum_hold_hours": MAX_HOLD_HOURS,
+            "fee_rate_per_side": FEE_RATE,
+            "slippage_per_side": SLIPPAGE_RATE,
+            "risk_per_trade": RISK_PER_TRADE,
+            "initial_balance": INITIAL_BALANCE,
+            "maximum_new_signals_per_hour": 1,
+            "rotation": list(ASSET_ORDER),
+        },
+        "historical_data": history_summary,
+        "overall": metrics,
+        "per_asset": per_asset,
+        "monthly": monthly,
+        "trades": trades,
+    }
+
+    with json_path.open(
+        "w",
+        encoding="utf-8",
+    ) as file:
+        json.dump(
+            report,
+            file,
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+
+    fieldnames = [
+        "symbol",
+        "direction",
+        "signal_time",
+        "entry_time",
+        "entry",
+        "stop",
+        "initial_risk",
+        "targets",
+        "tp_hit",
+        "remaining",
+        "realized_r",
+        "adx",
+        "rsi",
+        "status",
+        "exit_time",
+        "exit_price",
+        "exit_reason",
+    ]
+
+    with csv_path.open(
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as file:
+        writer = csv.DictWriter(
+            file,
+            fieldnames=fieldnames,
+            extrasaction="ignore",
+        )
+
+        writer.writeheader()
+
+        for trade in trades:
+            row = dict(trade)
+
+            row["targets"] = json.dumps(
+                row.get("targets", [])
+            )
+
+            row["tp_hit"] = json.dumps(
+                row.get("tp_hit", [])
+            )
+
+            writer.writerow(row)
+
+    return json_path, csv_path
+
+
+def print_metrics(title, metrics):
+    print()
+    print("=" * 58)
+    print(title)
+    print("=" * 58)
+
+    print(
+        f"Total trades:          "
+        f"{metrics['total_trades']}"
+    )
+
+    print(
+        f"Winning trades:        "
+        f"{metrics['winning_trades']}"
+    )
+
+    print(
+        f"Losing trades:         "
+        f"{metrics['losing_trades']}"
+    )
+
+    print(
+        f"Breakeven trades:      "
+        f"{metrics['breakeven_trades']}"
+    )
+
+    print(
+        f"Win rate:              "
+        f"{metrics['win_rate']:.2f}%"
+    )
+
+    pf = metrics["profit_factor"]
+
+    if pf is None:
+        pf_text = "No losing trades"
+    else:
+        pf_text = f"{pf:.2f}"
+
+    print(
+        f"Profit factor:         {pf_text}"
+    )
+
+    print(
+        f"Net result:            "
+        f"{metrics['net_r']:+.2f}R"
+    )
+
+    print(
+        f"Average result:        "
+        f"{metrics['average_r']:+.3f}R"
+    )
+
+    print(
+        f"Maximum drawdown:      "
+        f"{metrics['max_drawdown_percent']:.2f}%"
+    )
+
+    print(
+        f"Initial balance:       "
+        f"${metrics['initial_balance']:,.2f}"
+    )
+
+    print(
+        f"Final balance:         "
+        f"${metrics['final_balance']:,.2f}"
+    )
+
+    print(
+        f"Net return:            "
+        f"{metrics['net_return_percent']:+.2f}%"
+    )
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=(
+            "JAY CRYPTO TREND historical backtester"
+        )
+    )
+
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=1000,
+        help=(
+            "Maximum historical candles requested "
+            "per asset and timeframe."
+        ),
+    )
+
+    args = parser.parse_args()
+
+    if args.limit < 300:
+        parser.error(
+            "Use at least 300 candles per timeframe "
+            "for the EMA 200 strategy."
+        )
+
+    print()
+    print("=" * 58)
+    print(f"{BRAND} — HISTORICAL BACKTEST")
+    print("=" * 58)
+
+    print(
+        "Strategy: Daily / 4H / 1H trend confirmation"
+    )
+
+    print(
+        f"Requested candle limit: {args.limit}"
+    )
+
+    print(
+        f"Assets: {', '.join(ASSETS)}"
+    )
+
+    print(
+        f"Initial balance: ${INITIAL_BALANCE:,.2f}"
+    )
+
+    print(
+        f"Risk per trade: {RISK_PER_TRADE * 100:.2f}%"
+    )
+
+    print(
+        f"Fee per side: {FEE_RATE * 100:.3f}%"
+    )
+
+    print(
+        f"Slippage per side: {SLIPPAGE_RATE * 100:.3f}%"
+    )
+
+    try:
+        all_trades, histories = run_portfolio_backtest(
+            args.limit
+        )
+
+    except KeyboardInterrupt:
+        print()
+        print("Backtest interrupted by user.")
+        sys.exit(130)
+
+    except Exception as exc:
+        print()
+        print(f"BACKTEST FAILED: {exc}")
+        sys.exit(1)
+
+    overall = calculate_metrics(all_trades)
+
+    per_asset = asset_metrics(all_trades)
+
+    monthly = monthly_metrics(all_trades)
+
+    print_metrics(
+        "OVERALL PORTFOLIO PERFORMANCE",
+        overall,
+    )
+
+    for symbol, metrics in per_asset.items():
+        print_metrics(
+            f"{symbol} PERFORMANCE",
+            metrics,
+        )
+
+    try:
+        json_path, csv_path = save_results(
+            all_trades,
+            overall,
+            per_asset,
+            monthly,
+            histories,
+        )
+
+    except Exception as exc:
+        print()
+        print(f"REPORT GENERATION FAILED: {exc}")
+        sys.exit(1)
+
+    print()
+    print("=" * 58)
+    print("BACKTEST REPORTS SAVED")
+    print("=" * 58)
+
+    print(f"JSON: {json_path}")
+    print(f"CSV:  {csv_path}")
+
+    print()
+
+    if not all_trades:
+        print(
+            "No qualifying historical trades were found."
+        )
+    else:
+        print(
+            f"Completed historical trades: {len(all_trades)}"
+        )
+
+    print()
+    print(
+        "IMPORTANT: Historical performance does not "
+        "guarantee future results."
+    )
+
+    print(
+        "Use these results to evaluate the strategy. "
+        "This file does not generate live trading signals."
+    )
 
 
 if __name__ == "__main__":
