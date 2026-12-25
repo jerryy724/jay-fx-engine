@@ -1,4 +1,4 @@
-
+```python
 """
 JAY CRYPTO TREND
 Main application entry point.
@@ -6,12 +6,12 @@ Main application entry point.
 Routes scheduled and manually triggered actions
 to the correct engine.
 
-Supported actions:
-    prealert
-    signal
-    tracker
-    market_brief
-    diagnose
+Supported canonical actions:
+    prealert     (aliases: pre-alert, pre_alert, free_alert)
+    signal       (aliases: engine, engine_trigger)
+    tracker      (aliases: watch, order_tracker)
+    market_brief (aliases: news_brief, brief)
+    diagnose     (aliases: diagnostics, health)
 
 The external cron remains responsible for scheduling.
 This file does not create or schedule additional jobs.
@@ -25,15 +25,35 @@ import traceback
 import crypto_hourly_engine as engine
 
 
+ACTION_ALIASES = {
+    "prealert": "prealert",
+    "pre_alert": "prealert",
+    "free_alert": "prealert",
+    "signal": "signal",
+    "engine": "signal",
+    "engine_trigger": "signal",
+    "tracker": "tracker",
+    "watch": "tracker",
+    "order_tracker": "tracker",
+    "market_brief": "market_brief",
+    "news_brief": "market_brief",
+    "brief": "market_brief",
+    "diagnose": "diagnose",
+    "diagnostics": "diagnose",
+    "health": "diagnose",
+}
+
+
 def get_action():
-    """Resolve the action supplied by GitHub Actions or CLI."""
+    """Resolve and normalize the action supplied by GitHub Actions or CLI."""
 
     if len(sys.argv) > 1:
         action = sys.argv[1]
     else:
         action = os.getenv("ACTION_TYPE", "diagnose")
 
-    return str(action).strip().lower().replace("-", "_")
+    normalized = str(action).strip().lower().replace("-", "_")
+    return ACTION_ALIASES.get(normalized, normalized)
 
 
 def run_market_brief():
@@ -73,11 +93,7 @@ def main():
     print("=" * 55)
 
     try:
-        if action in {
-            "market_brief",
-            "news_brief",
-            "brief",
-        }:
+        if action == "market_brief":
             run_market_brief()
 
         else:
@@ -121,3 +137,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
