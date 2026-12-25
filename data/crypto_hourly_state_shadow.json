@@ -481,6 +481,14 @@
         "ETH/USD: daily direction is SELL, but the 4H trend is not aligned."
       ],
       "checked_at": "2026-12-25T12:00:36.005464+00:00"
+    },
+    "2026-12-25-13": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: 1H price structure has not confirmed the SELL trend.",
+        "ETH/USD: daily direction is SELL, but the 4H trend is not aligned."
+      ],
+      "checked_at": "2026-12-25T13:00:34.974505+00:00"
     }
   },
   "last_signal_hour": "2026-12-19-22",
