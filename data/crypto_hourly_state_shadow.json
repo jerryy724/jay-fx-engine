@@ -433,6 +433,14 @@
         "ETH/USD: 1H price structure has not confirmed the SELL trend."
       ],
       "checked_at": "2026-12-25T06:00:36.459728+00:00"
+    },
+    "2026-12-25-07": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: 1H price structure has not confirmed the SELL trend.",
+        "ETH/USD: 1H price structure has not confirmed the SELL trend."
+      ],
+      "checked_at": "2026-12-25T07:00:54.048473+00:00"
     }
   },
   "last_signal_hour": "2026-12-19-22",
