@@ -1,0 +1,38 @@
+name: Anytime Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days to test"
+        required: true
+        default: "1460"
+
+permissions:
+  contents: read
+
+jobs:
+  anytime-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install -r requirements.txt
+
+      - run: python anytime_backtest.py
+        env:
+          BACKTEST_DAYS: ${{ inputs.days }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anytime-report
+          path: anytime_report.txt
+          if-no-files-found: ignore
