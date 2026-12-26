@@ -35,14 +35,6 @@
     }
   ],
   "prealerts": {
-    "2026-12-19-01": {
-      "sent": false,
-      "reason": [
-        "BTC/USD: trend/momentum not aligned (RSI=64.1, ADX=23.5, buy votes=3, sell votes=0)",
-        "ETH/USD: trend/momentum not aligned (RSI=73.2, ADX=33.0, buy votes=3, sell votes=0)"
-      ],
-      "checked_at": "2026-12-19T01:00:35.226983+00:00"
-    },
     "2026-12-19-02": {
       "sent": false,
       "reason": [
@@ -802,6 +794,14 @@
         "ETH/USD: 1H price structure has not confirmed the SELL trend."
       ],
       "checked_at": "2026-12-26T09:00:40.687772+00:00"
+    },
+    "2026-12-26-10": {
+      "sent": false,
+      "reason": [
+        "BTC/USD: 1H price structure has not confirmed the SELL trend.",
+        "ETH/USD: 1H price structure has not confirmed the SELL trend."
+      ],
+      "checked_at": "2026-12-26T10:00:36.764112+00:00"
     }
   },
   "last_signal_hour": "2026-12-24-16",
