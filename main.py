@@ -8,7 +8,7 @@ import os
 import sys
 import traceback
 
-import best_setup
+import breakout_bot
 import crypto_hourly_engine as engine
 
 ACTION_ALIASES = {
@@ -62,10 +62,8 @@ def main():
     try:
         if action == "market_brief":
             run_market_brief()
-        elif action == "prealert":
-            best_setup.job_prealert()
-        elif action == "signal":
-            best_setup.job_signal()
+        elif action in ("prealert", "signal", "tracker"):
+            breakout_bot.run(action)
         else:
             engine.run(action)
 
