@@ -1,7 +1,7 @@
 """
 JAY CRYPTO TREND - entry point.
 
-The external cron schedules the jobs. This file routes them.
+The external cron triggers the workflow. This file routes the job.
 """
 
 import os
@@ -11,46 +11,29 @@ import traceback
 import breakout_bot
 import crypto_hourly_engine as engine
 
-ACTION_ALIASES = {
-    "prealert": "prealert",
-    "pre_alert": "prealert",
-    "free_alert": "prealert",
-    "signal": "signal",
-    "engine": "signal",
-    "engine_trigger": "signal",
-    "tracker": "tracker",
-    "watch": "tracker",
-    "order_tracker": "tracker",
-    "market_brief": "market_brief",
-    "news_brief": "market_brief",
-    "brief": "market_brief",
+# Any unknown name runs "auto", so a cron typo cannot silence the bot.
+ACTIONS = {
+    "news": "news",
+    "news_brief": "news",
+    "news_dispatch": "news",
+    "market_brief": "news",
+    "brief": "news",
     "diagnose": "diagnose",
     "diagnostics": "diagnose",
+    "status": "diagnose",
     "health": "diagnose",
+    "test": "test",
 }
 
 
 def get_action():
     if len(sys.argv) > 1:
-        action = sys.argv[1]
+        raw = sys.argv[1]
     else:
-        action = os.getenv("ACTION_TYPE", "diagnose")
+        raw = os.getenv("ACTION_TYPE", "auto")
 
-    normalized = str(action).strip().lower().replace("-", "_")
-    return ACTION_ALIASES.get(normalized, normalized)
-
-
-def run_market_brief():
-    import news_engine
-
-    briefing = getattr(news_engine, "run_market_briefing", None)
-
-    if not callable(briefing):
-        raise RuntimeError(
-            "news_engine.py does not expose run_market_briefing()."
-        )
-
-    briefing()
+    name = str(raw).strip().lower().replace("-", "_")
+    return ACTIONS.get(name, "auto")
 
 
 def main():
@@ -60,13 +43,7 @@ def main():
     print("=" * 55)
 
     try:
-        if action == "market_brief":
-            run_market_brief()
-        elif action in ("prealert", "signal", "tracker"):
-            breakout_bot.run(action)
-        else:
-            engine.run(action)
-
+        breakout_bot.run(action)
         print("=" * 55)
         print(f"JOB COMPLETED: {action}")
 
