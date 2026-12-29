@@ -11,12 +11,10 @@ on:
         default: "diagnose"
         type: choice
         options:
-          - prealert
-          - signal
-          - tracker
-          - market_brief
-          - news_brief
           - diagnose
+          - test
+          - auto
+          - news
 
 # Prevent overlapping jobs from overwriting engine state.
 # Do not cancel an earlier run when another run starts.
@@ -38,41 +36,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Determine action
-        id: action
-        shell: bash
-        env:
-          DISPATCH_ACTION: ${{ github.event.client_payload.ACTION_TYPE || github.event.client_payload.action || '' }}
-          MANUAL_ACTION: ${{ inputs.action_type || '' }}
-        run: |
-          RAW_ACTION="${DISPATCH_ACTION:-${MANUAL_ACTION:-diagnose}}"
-          ACTION="$(echo "$RAW_ACTION" | tr '[:upper:]' '[:lower:]' | tr '-' '_' | xargs)"
-
-          case "$ACTION" in
-            prealert|pre_alert|free_alert)
-              NORMALIZED="prealert"
-              ;;
-            signal|engine|engine_trigger)
-              NORMALIZED="signal"
-              ;;
-            tracker|watch|order_tracker)
-              NORMALIZED="tracker"
-              ;;
-            market_brief|news_brief|brief)
-              NORMALIZED="market_brief"
-              ;;
-            diagnose|diagnostics|health)
-              NORMALIZED="diagnose"
-              ;;
-            *)
-              echo "Unsupported action: $RAW_ACTION (normalized: $ACTION)"
-              exit 1
-              ;;
-          esac
-
-          echo "value=$NORMALIZED" >> "$GITHUB_OUTPUT"
-          echo "Incoming action: $RAW_ACTION -> Selected engine action: $NORMALIZED"
+          # Always read the newest state, even if this run was queued.
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -88,7 +53,8 @@ jobs:
 
       - name: Run JAY CRYPTO TREND
         env:
-          ACTION_TYPE: ${{ steps.action.outputs.value }}
+          # Payload name first, then the cron's event_type.
+          ACTION_TYPE: ${{ inputs.action_type || github.event.client_payload.ACTION_TYPE || github.event.client_payload.action || github.event.action || 'auto' }}
 
           # Set CRYPTO_MODE in GitHub repository variables to override.
           # Defaults to live so signals publish to the channel.
