@@ -1,16 +1,18 @@
 """
 JAY CRYPTO TREND - Breakout 55, 4-hour, trailing stop.
 
-Same rules as the winner in master_backtest.py.
+Same entry and exit rules as the winner in master_backtest.py.
 Needs master_backtest.py and engine_backtest.py.
 
-prealert : just after a 4H candle closes
-signal   : 5 minutes after the pre-alert
-tracker  : moves stops and closes trades
+One "auto" run does everything: moves stops, scans a freshly closed
+4H candle, sends the pre-alert, waits 5 minutes, sends the signal and
+posts the news when it is due. Running it again is safe.
 """
 
 import json
+import os
 import time
+from datetime import datetime, timezone
 
 import crypto_hourly_engine as engine
 import data_client
@@ -23,7 +25,9 @@ ONLY_STRONGEST = False
 LENGTH = 55
 STOP_ATR = 3
 CANDLE = 4 * 3600
-FRESH = 30 * 60             # act only within 30 minutes of a close
+FRESH = 45 * 60             # act only within 45 minutes of a close
+SIGNAL_DELAY = 5 * 60       # pre-alert to signal
+NEWS_HOURS = (6, 18)        # UTC, news goes out once after each hour
 STATE_FILE = engine.DATA_DIR / f"breakout_state_{engine.CRYPTO_MODE}.json"
 breakout = m.breakout(LENGTH)
 
@@ -31,7 +35,10 @@ NOTE = "🧪 <i>Testing phase. Manage your own risk.</i>"
 
 
 def load_state():
-    state = {"trades": {}, "pending": {}, "count": 0, "scanned": 0}
+    state = {
+        "trades": {}, "pending": {}, "count": 0,
+        "scanned": 0, "news": "",
+    }
 
     if STATE_FILE.exists():
         state.update(json.loads(STATE_FILE.read_text()))
@@ -97,7 +104,6 @@ def job_prealert():
         print("No 4H candle just closed. Nothing to do.")
         return
 
-    job_tracker()
     state = load_state()
 
     if state["scanned"] == close_time:
@@ -113,9 +119,6 @@ def job_prealert():
     if ONLY_STRONGEST:
         found = found[:1]
 
-    state["pending"] = {"close": close_time, "setups": found}
-    save_state(state)
-
     if found:
         names = "\n".join(f"💎 <b>{s['coin']}</b>" for s in found)
         post(
@@ -125,6 +128,9 @@ def job_prealert():
             f"{engine.DIVIDER}\n{NOTE}"
         )
 
+    state["pending"] = {
+        "close": close_time, "setups": found, "alerted": time.time(),
+    }
     state["scanned"] = close_time
     save_state(state)
     engine.notify_admin(
@@ -137,18 +143,24 @@ def job_signal():
     state = load_state()
     pending = state.get("pending", {})
 
-    if time.time() - last_close() > FRESH:
-        print("Too late for this candle. No signal.")
+    if not pending.get("setups") or pending.get("close") != last_close():
         return
 
-    if pending.get("close") != last_close():
-        engine.notify_admin("Signal job ran but no pre-alert scan exists.")
+    if time.time() - last_close() > FRESH:
+        engine.notify_admin("Signal missed: the run came too late.")
         return
+
+    wait = pending.get("alerted", 0) + SIGNAL_DELAY - time.time()
+
+    if wait > 0:
+        print(f"Waiting {wait:.0f} seconds before the signal.")
+        time.sleep(wait)
 
     for setup in list(pending["setups"]):
         coin, side = setup["coin"], setup["side"]
 
         if coin in state["trades"]:
+            pending["setups"].remove(setup)
             continue
 
         entry = engine.fetch_live_price(coin)
@@ -177,6 +189,7 @@ def job_signal():
             "number": number, "side": side, "entry": entry,
             "risk": risk, "stop": stop, "bar": pending["close"],
         }
+        pending["setups"].remove(setup)    # never send it twice
         save_state(state)
 
 
@@ -234,11 +247,79 @@ def job_tracker():
     print(f"Breakout tracker done. Open: {list(state['trades'])}")
 
 
+def job_news(force=False):
+    now = datetime.now(timezone.utc)
+    due = [hour for hour in NEWS_HOURS if now.hour >= hour]
+    state = load_state()
+    slot = f"{now:%Y-%m-%d}-{max(due)}" if due else ""
+
+    if not force and (not slot or state["news"] == slot):
+        print("News is not due.")
+        return
+
+    # One try per slot, so a broken feed cannot spam the channel.
+    state["news"] = slot or state["news"]
+    save_state(state)
+
+    import news_engine
+
+    news_engine.run_market_briefing()
+
+
+def job_status():
+    """Private report: how far each coin is from a signal."""
+    state = load_state()
+    close_time = last_close()
+    lines = [f"Mode: {engine.CRYPTO_MODE} | Strategy: 4H Breakout 55"]
+
+    for coin in m.COINS:
+        bars = [b for b in get_bars(coin) if b["t"] < close_time]
+        # The next closed candle is compared with these 55.
+        past = bars[-LENGTH:]
+        high = max(b["h"] for b in past)
+        low = min(b["l"] for b in past)
+        price = engine.fetch_live_price(coin)
+        lines.append(
+            f"\n{coin}: {engine.money(price)}\n"
+            f"BUY if a 4H candle closes above {engine.money(high)} "
+            f"({(high - price) / price * 100:+.2f}%)\n"
+            f"SELL if a 4H candle closes below {engine.money(low)} "
+            f"({(low - price) / price * 100:+.2f}%)"
+        )
+
+    scanned = state["scanned"]
+    last = (
+        f"{datetime.fromtimestamp(scanned, timezone.utc):%d %b %H:%M} UTC"
+        if scanned else "never"
+    )
+    lines.append(f"\nLast candle scanned: {last}")
+    lines.append(f"Open trades: {', '.join(state['trades']) or 'none'}")
+    report = "\n".join(lines)
+    print(report)
+    engine.notify_admin(report)
+
+
+def job_test():
+    post(
+        f"✅ <b>{engine.BRAND}</b>\n{engine.DIVIDER}\n"
+        "System check. The bot can post here.\nThis is not a signal."
+    )
+
+
+def job_auto():
+    job_tracker()
+    job_prealert()
+    job_signal()
+    job_news()
+
+
 def run(action):
-    if action == "prealert":
-        job_prealert()
-    elif action == "signal":
-        job_signal()
+    if action == "diagnose":
+        job_status()
+    elif action == "test":
+        job_test()
+    elif action == "news":
+        # The manual button always sends. Cron calls wait until due.
+        job_news(os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch")
     else:
-        job_tracker()
-        engine.run("tracker")       # trades left from the old system
+        job_auto()
